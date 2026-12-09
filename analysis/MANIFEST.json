@@ -1,0 +1,101 @@
+{
+  "project": "Multi-Vendor Marketplace MVP",
+  "date": "2026-10-29",
+  "files": [
+    {
+      "path": "AGENTS.md",
+      "sha256": "eb8654530d08ef9a8d1b137b7d503f54a2ac6a8fac047b4ad8e4f811ed0086bb",
+      "bytes": 4425
+    },
+    {
+      "path": "README.md",
+      "sha256": "e1ad4f6378b2d43441a2fe023409fec48f2c481d97e0f9d65be4c0ec0626389e",
+      "bytes": 5971
+    },
+    {
+      "path": "docs/00-VISION-SCOPE.md",
+      "sha256": "d99f8978e0dd848c6187635377d4b9a66e4d442e1effd03d61a4e6dffd271ccc",
+      "bytes": 5814
+    },
+    {
+      "path": "docs/01-ROLES-PERMISSIONS.md",
+      "sha256": "5a1342fed15eee4b8f308f1409276355645eeacc57704f776435bae2b9ef1d81",
+      "bytes": 3888
+    },
+    {
+      "path": "docs/02-BUSINESS-RULES.md",
+      "sha256": "e21fe74aa15d4dc2f6b141266beb36e71a4e725481835da0451e3611a6ffa969",
+      "bytes": 8227
+    },
+    {
+      "path": "docs/03-ONBOARDING-SUBSCRIPTIONS.md",
+      "sha256": "383992ba8ad5871548b3b2ee8b7859484e03594df30b717be3116ed98b57e5b2",
+      "bytes": 5171
+    },
+    {
+      "path": "docs/04-CATALOG-PROMOTIONS.md",
+      "sha256": "81f427e8126ae2f98a67f426a164ecf2d0f17270bf2ab15790e101deb73d7d3b",
+      "bytes": 4534
+    },
+    {
+      "path": "docs/05-CHECKOUT-ORDERS.md",
+      "sha256": "9fd0882396430f604e0bfcc60d6439c9c5a98691a12b67c64f94f3ffaf3363f0",
+      "bytes": 6485
+    },
+    {
+      "path": "docs/06-WEB-SCREENS.md",
+      "sha256": "92d2ae0bf904ee44197e72699eabd20302c2094ac35e9f19fb1d255f6f8068ac",
+      "bytes": 7283
+    },
+    {
+      "path": "docs/07-MOBILE-API.md",
+      "sha256": "accc5eb59bfeb110cc3db66e3de0d7333df60debbec7a5f2231c1473f11cabc7",
+      "bytes": 6629
+    },
+    {
+      "path": "docs/08-DATABASE.md",
+      "sha256": "d5cfeab48e790d35373690561475fcdde01ff2c5eb538bd0157e6f8823ed753d",
+      "bytes": 7522
+    },
+    {
+      "path": "docs/09-ARCHITECTURE.md",
+      "sha256": "2f14da71cb373eee79579c76e2d684bbc638fac66c0ad7c0d3f3956fef2615f7",
+      "bytes": 4593
+    },
+    {
+      "path": "docs/10-SECURITY.md",
+      "sha256": "6f05baf18026e2cac0b8f28e40a6e6d7f209204e6006cba7e9a52c9509b6ef4c",
+      "bytes": 4307
+    },
+    {
+      "path": "docs/11-TEST-PLAN.md",
+      "sha256": "e789feb751e24ca7a46b4c54daaa5670901570d6ec1545aa1fbf238f71837b00",
+      "bytes": 5157
+    },
+    {
+      "path": "docs/12-IMPLEMENTATION-PLAN.md",
+      "sha256": "4e8d030e887f3575302950e11d7ca2595c80159867084cae37eb1aa049b5238d",
+      "bytes": 4521
+    },
+    {
+      "path": "docs/13-ASSUMPTIONS-DECISIONS.md",
+      "sha256": "bf3a37978cd9ce96c7fda11f0a8ceeab21b4402135a483ff7c7c4c541dbca4bc",
+      "bytes": 4843
+    },
+    {
+      "path": "docs/14-DEPLOYMENT.md",
+      "sha256": "dfb26c3a7111275d0b50b54cabe3e88d65c670a05007a46d1a107e482548aaea",
+      "bytes": 3338
+    },
+    {
+      "path": "docs/15-UI-UX.md",
+      "sha256": "7ec280615dd45b0dc306da35e4aceee4c396eead07c5295e94fc7f887c5db701",
+      "bytes": 3167
+    },
+    {
+      "path": "docs/16-REQUIREMENTS-MATRIX.md",
+      "sha256": "16d1e424bfdf7e130aadf675fa0847a28d868e14f755ce0290c695dfe77acba5",
+      "bytes": 2230
+    }
+  ]
+}

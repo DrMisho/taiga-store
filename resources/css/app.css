@@ -1,0 +1,74 @@
+@import 'tailwindcss';
+
+@source '../../storage/framework/views/*.php';
+@source '../../app/View';
+@source '../../app/Enums';
+
+/*
+ | Taiga Store design tokens. "Taiga" is the northern pine forest: a deep
+ | evergreen brand colour on warm stone neutrals.
+ */
+@theme {
+    --font-sans: 'IBM Plex Sans Arabic', ui-sans-serif, system-ui, 'Segoe UI', Tahoma, sans-serif;
+
+    --color-brand-50: #f0f9f4;
+    --color-brand-100: #dbf0e3;
+    --color-brand-200: #b9e1ca;
+    --color-brand-300: #8acaa9;
+    --color-brand-400: #58ad84;
+    --color-brand-500: #369168;
+    --color-brand-600: #267452;
+    --color-brand-700: #1f5d43;
+    --color-brand-800: #1b4a37;
+    --color-brand-900: #173d2e;
+    --color-brand-950: #0b221a;
+
+    --shadow-card: 0 1px 2px rgb(28 25 23 / 0.04), 0 4px 16px -4px rgb(28 25 23 / 0.06);
+}
+
+@layer base {
+    html {
+        scroll-behavior: smooth;
+    }
+
+    /* Latin digits and codes inside Arabic text keep their natural order. */
+    .ltr-text {
+        direction: ltr;
+        unicode-bidi: isolate;
+    }
+}
+
+@layer components {
+    /* Shared by the input, select and textarea components. */
+    .field-control {
+        @apply block w-full rounded-lg border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-stone-900 shadow-xs transition
+            placeholder:text-stone-400
+            focus:border-brand-500 focus:ring-3 focus:ring-brand-500/20 focus:outline-none
+            disabled:cursor-not-allowed disabled:bg-stone-100 disabled:text-stone-500;
+    }
+
+    .field-control[aria-invalid='true'] {
+        @apply border-red-400 focus:border-red-500 focus:ring-red-500/20;
+    }
+
+    .data-table {
+        @apply w-full text-sm;
+    }
+
+    .data-table thead th {
+        @apply bg-stone-50 px-4 py-3 text-start text-xs font-semibold whitespace-nowrap text-stone-500;
+    }
+
+    .data-table tbody td {
+        @apply border-t border-stone-100 px-4 py-3.5 align-middle text-stone-700;
+    }
+
+    .data-table tbody tr {
+        @apply transition-colors hover:bg-stone-50/70;
+    }
+
+    /* Codes, phone numbers and emails stay on one line; the table scrolls instead. */
+    .data-table .ltr-text {
+        @apply whitespace-nowrap;
+    }
+}
