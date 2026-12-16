@@ -53,6 +53,8 @@ class CartApiTest extends TestCase
 
     public function test_only_purchasable_products_can_be_added(): void
     {
+        config()->set('marketplace.subscriptions_enabled', true);
+
         $this->actingAsBuyer();
 
         foreach ([
@@ -71,6 +73,8 @@ class CartApiTest extends TestCase
 
     public function test_items_that_became_unavailable_stay_in_the_cart_flagged_and_outside_the_total(): void
     {
+        config()->set('marketplace.subscriptions_enabled', true);
+
         $buyer = $this->actingAsBuyer();
         $available = $this->productIn($this->merchantStore(), ['price' => '1000.00']);
         $expiredStore = $this->merchantStore();

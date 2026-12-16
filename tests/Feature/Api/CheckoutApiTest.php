@@ -142,6 +142,8 @@ class CheckoutApiTest extends TestCase
     /** CHECK-009, STORE-007, STORE-008 */
     public function test_one_unavailable_store_or_product_blocks_the_whole_checkout_with_no_partial_order(): void
     {
+        config()->set('marketplace.subscriptions_enabled', true);
+
         $this->actingAsBuyer();
         $good = $this->productIn($this->merchantStore());
 

@@ -49,6 +49,8 @@ class RaceConditionTest extends TestCase
     /** STORE-003: a double click on "confirm cash", or two administrators at once. */
     public function test_simultaneous_cash_confirmations_create_one_store_and_one_period(): void
     {
+        config()->set('marketplace.subscriptions_enabled', true);
+
         SubscriptionPlan::factory()->create();
         $application = StoreApplication::factory()->create();
         $admin = $this->admin();
@@ -218,6 +220,8 @@ class RaceConditionTest extends TestCase
     /** STORE-005 */
     public function test_simultaneous_renewal_requests_leave_one_open_request(): void
     {
+        config()->set('marketplace.subscriptions_enabled', true);
+
         SubscriptionPlan::factory()->create();
         $store = $this->merchantStore();
 
@@ -246,6 +250,8 @@ class RaceConditionTest extends TestCase
 
     public function test_approving_and_rejecting_an_application_at_once_cannot_both_succeed(): void
     {
+        config()->set('marketplace.subscriptions_enabled', true);
+
         SubscriptionPlan::factory()->create();
         $application = StoreApplication::factory()->create();
         $admin = $this->admin();
@@ -267,5 +273,29 @@ class RaceConditionTest extends TestCase
         $this->assertSame($application->status === ApplicationStatus::ApprovedAwaitingPayment ? 1 : 0, $openRequests);
         $this->assertLessThanOrEqual(1, SubscriptionRequest::query()->count());
         $this->assertContains('approved_awaiting_payment', [...$this->successes($results), 'approved_awaiting_payment']);
+    }
+
+    public function test_approving_and_rejecting_an_application_in_free_mode_has_exactly_one_winner(): void
+    {
+        config()->set('marketplace.subscriptions_enabled', false);
+
+        $application = StoreApplication::factory()->create();
+        $admin = $this->admin();
+
+        $results = $this->runConcurrently(self::WORKERS, static function (int $worker) use ($application, $admin): string {
+            $onboarding = app(MerchantOnboardingService::class);
+
+            return ($worker % 2 === 0
+                ? $onboarding->approve($application, $admin)
+                : $onboarding->reject($application, $admin, 'بيانات غير مكتملة'))->status->value;
+        });
+
+        $application->refresh();
+        $winners = $this->successes($results);
+
+        $this->assertCount(1, $winners);
+        $this->assertSame($application->status->value, $winners[0]);
+        $this->assertSame($application->status === ApplicationStatus::Activated ? 1 : 0, Store::query()->count());
+        $this->assertSame(0, SubscriptionRequest::query()->count());
     }
 }

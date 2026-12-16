@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\StoreApplication;
 use App\Models\SubscriptionRequest;
 use App\Services\DashboardService;
+use App\Services\SubscriptionService;
 use Illuminate\Contracts\View\View;
 
 class DashboardController extends Controller
@@ -24,12 +25,14 @@ class DashboardController extends Controller
                 ->orderBy('id')
                 ->limit(5)
                 ->get(),
-            'awaitingCash' => SubscriptionRequest::query()
-                ->awaitingCash()
-                ->with(['store:id,name', 'application:id,name'])
-                ->orderBy('id')
-                ->limit(5)
-                ->get(),
+            'awaitingCash' => SubscriptionService::isEnabled()
+                ? SubscriptionRequest::query()
+                    ->awaitingCash()
+                    ->with(['store:id,name', 'application:id,name'])
+                    ->orderBy('id')
+                    ->limit(5)
+                    ->get()
+                : collect(),
         ]);
     }
 }

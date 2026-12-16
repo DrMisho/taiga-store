@@ -9,6 +9,7 @@ use App\Http\Requests\Admin\ReasonRequest;
 use App\Models\Governorate;
 use App\Models\Store;
 use App\Services\StoreService;
+use App\Services\SubscriptionService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -48,7 +49,9 @@ class StoreController extends Controller
             'store' => $store->load(['owner', 'governorate']),
             'activeProducts' => $store->products()->where('status', ProductStatus::Active)->count(),
             'ordersCount' => $store->orders()->count(),
-            'periods' => $store->subscriptions()->with('request:id,type,confirmed_amount,currency')->orderByDesc('id')->limit(12)->get(),
+            'periods' => SubscriptionService::isEnabled()
+                ? $store->subscriptions()->with('request:id,type,confirmed_amount,currency')->orderByDesc('id')->limit(12)->get()
+                : collect(),
         ]);
     }
 

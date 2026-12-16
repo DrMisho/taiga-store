@@ -1,6 +1,12 @@
 @use('App\Enums\ApplicationStatus')
+@use('App\Services\SubscriptionService')
 
-@php($cash = $application->subscriptionRequest)
+@php
+    $cash = $application->subscriptionRequest;
+    $subscriptionsEnabled = SubscriptionService::isEnabled();
+    $canDecide = $application->status === ApplicationStatus::PendingReview
+        || (! $subscriptionsEnabled && $application->status === ApplicationStatus::ApprovedAwaitingPayment);
+@endphp
 
 <x-layouts.portal :title="'طلب انضمام: '.$application->name" :back="route('admin.applications.index')">
     <x-slot:actions>
@@ -34,12 +40,12 @@
                         @if ($application->status === ApplicationStatus::Rejected)
                             <x-detail label="سبب الرفض">{{ $application->rejection_reason }}</x-detail>
                         @endif
-                        @if ($cash)
+                        @if ($subscriptionsEnabled && $cash)
                             <x-detail label="طلب القبض"><x-badge :status="$cash->status" /></x-detail>
                             <x-detail label="المبلغ المطلوب"><x-money :amount="$cash->quoted_amount" :currency="$cash->currency" /></x-detail>
                         @endif
                     </dl>
-                    @if ($cash?->isAwaitingCash())
+                    @if ($subscriptionsEnabled && $cash?->isAwaitingCash())
                         <x-slot:footer>
                             <a href="{{ route('admin.subscriptions.index') }}" class="text-sm font-medium text-brand-700 hover:underline">الانتقال إلى تأكيد القبض النقدي</a>
                         </x-slot:footer>
@@ -60,12 +66,13 @@
                 </dl>
             </x-card>
 
-            @if ($application->status === ApplicationStatus::PendingReview)
-                <x-card title="القرار" description="القبول لا يفعّل المتجر؛ يفتح طلب قبض نقدي للاشتراك الأول بسعر الخطة الحالي.">
+            @if ($canDecide)
+                <x-card title="القرار"
+                        :description="$subscriptionsEnabled ? 'القبول لا يفعّل المتجر؛ يفتح طلب قبض نقدي للاشتراك الأول بسعر الخطة الحالي.' : 'قبول الطلب يفعّل المتجر مباشرة ويُتيح للتاجر البدء بالبيع دون اشتراك.'">
                     <div class="space-y-5">
                         <x-action :action="route('admin.applications.approve', $application)" variant="primary" size="md" icon="check-circle" class="w-full"
-                                  confirm="سيُقبل الطلب ويُفتح طلب قبض نقدي للاشتراك الأول. متابعة؟">
-                            قبول الطلب
+                                  :confirm="$subscriptionsEnabled ? 'سيُقبل الطلب ويُفتح طلب قبض نقدي للاشتراك الأول. متابعة؟' : 'سيُقبل الطلب ويُفعَّل المتجر فورًا. متابعة؟'">
+                            {{ $subscriptionsEnabled ? 'قبول الطلب' : 'قبول وتفعيل المتجر' }}
                         </x-action>
 
                         <form method="POST" action="{{ route('admin.applications.reject', $application) }}" class="space-y-3 border-t border-stone-100 pt-5"

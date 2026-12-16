@@ -1,7 +1,11 @@
 @use('App\Enums\OrderStatus')
 @use('App\Enums\StoreStatus')
+@use('App\Services\SubscriptionService')
 
-<x-layouts.portal title="لوحة المعلومات" subtitle="نظرة عامة على المنصة. المبالغ المعروضة هي اشتراكات مؤكَّدة القبض فقط، وليست قيم الطلبات.">
+@php($subscriptionsEnabled = SubscriptionService::isEnabled())
+
+<x-layouts.portal title="لوحة المعلومات"
+                  :subtitle="$subscriptionsEnabled ? 'نظرة عامة على المنصة. المبالغ المعروضة هي اشتراكات مؤكَّدة القبض فقط، وليست قيم الطلبات.' : 'نظرة عامة على المنصة والمتاجر والطلبات.'">
     <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <x-stat-card label="متاجر فعّالة" :value="number_format($stats['stores'][StoreStatus::Active->value])" icon="briefcase"
                      :hint="number_format($stats['stores'][StoreStatus::Suspended->value]).' معلّقة'" :href="route('admin.stores.index')" />
@@ -12,20 +16,29 @@
                      :hint="number_format($stats['orders'][OrderStatus::Pending->value]).' بانتظار التأكيد'" :href="route('admin.orders.index')" />
     </div>
 
-    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <x-stat-card label="اشتراكات مقبوضة هذا الشهر" icon="dollar" :href="route('admin.subscriptions.index', ['status' => 'confirmed'])">
-            <x-slot:value><x-money :amount="$stats['cash_this_month']" /></x-slot:value>
-        </x-stat-card>
-        <x-stat-card label="إجمالي الاشتراكات المقبوضة" icon="credit-card" tone="neutral">
-            <x-slot:value><x-money :amount="$stats['cash_total']" /></x-slot:value>
-        </x-stat-card>
-        <x-stat-card label="اشتراكات تنتهي قريبًا" :value="number_format($stats['expiring_soon'])" icon="clock" tone="warning"
-                     :hint="number_format($stats['expired']).' منتهية'" :href="route('admin.subscriptions.expiring')" />
-        <x-stat-card label="تذاكر دعم مفتوحة" :value="number_format($stats['open_tickets'])" icon="message" tone="info"
-                     :href="route('admin.tickets.index', ['status' => 'open'])" />
-    </div>
+    @if ($subscriptionsEnabled)
+        <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <x-stat-card label="اشتراكات مقبوضة هذا الشهر" icon="dollar" :href="route('admin.subscriptions.index', ['status' => 'confirmed'])">
+                <x-slot:value><x-money :amount="$stats['cash_this_month']" /></x-slot:value>
+            </x-stat-card>
+            <x-stat-card label="إجمالي الاشتراكات المقبوضة" icon="credit-card" tone="neutral">
+                <x-slot:value><x-money :amount="$stats['cash_total']" /></x-slot:value>
+            </x-stat-card>
+            <x-stat-card label="اشتراكات تنتهي قريبًا" :value="number_format($stats['expiring_soon'])" icon="clock" tone="warning"
+                         :hint="number_format($stats['expired']).' منتهية'" :href="route('admin.subscriptions.expiring')" />
+            <x-stat-card label="تذاكر دعم مفتوحة" :value="number_format($stats['open_tickets'])" icon="message" tone="info"
+                         :href="route('admin.tickets.index', ['status' => 'open'])" />
+        </div>
+    @else
+        <div class="grid gap-4 sm:grid-cols-2">
+            <x-stat-card label="طلبات انضمام بانتظار المراجعة" :value="number_format($stats['pending_applications'])" icon="clipboard" tone="warning"
+                         :href="route('admin.applications.index', ['status' => 'pending_review'])" />
+            <x-stat-card label="تذاكر دعم مفتوحة" :value="number_format($stats['open_tickets'])" icon="message" tone="info"
+                         :href="route('admin.tickets.index', ['status' => 'open'])" />
+        </div>
+    @endif
 
-    <div class="grid gap-6 xl:grid-cols-2">
+    <div @class(['grid gap-6', 'xl:grid-cols-2' => $subscriptionsEnabled])>
         <x-table :rows="$pendingApplications" title="طلبات انضمام بانتظار المراجعة" empty="لا توجد طلبات بانتظار المراجعة." empty-icon="clipboard">
             <x-slot:actions>
                 <x-button :href="route('admin.applications.index')" variant="ghost" size="sm">عرض الكل</x-button>
@@ -47,26 +60,28 @@
             @endforeach
         </x-table>
 
-        <x-table :rows="$awaitingCash" title="اشتراكات بانتظار القبض النقدي" empty="لا توجد طلبات بانتظار القبض." empty-icon="credit-card">
-            <x-slot:actions>
-                <x-button :href="route('admin.subscriptions.index')" variant="ghost" size="sm">عرض الكل</x-button>
-            </x-slot:actions>
-            <x-slot:head>
-                <th>المتجر</th>
-                <th>النوع</th>
-                <th>المبلغ</th>
-                <th>تاريخ الطلب</th>
-            </x-slot:head>
+        @if ($subscriptionsEnabled)
+            <x-table :rows="$awaitingCash" title="اشتراكات بانتظار القبض النقدي" empty="لا توجد طلبات بانتظار القبض." empty-icon="credit-card">
+                <x-slot:actions>
+                    <x-button :href="route('admin.subscriptions.index')" variant="ghost" size="sm">عرض الكل</x-button>
+                </x-slot:actions>
+                <x-slot:head>
+                    <th>المتجر</th>
+                    <th>النوع</th>
+                    <th>المبلغ</th>
+                    <th>تاريخ الطلب</th>
+                </x-slot:head>
 
-            @foreach ($awaitingCash as $request)
-                <tr>
-                    <td class="font-medium text-stone-900">{{ $request->store?->name ?? $request->application?->name }}</td>
-                    <td><x-badge :status="$request->type" /></td>
-                    <td><x-money :amount="$request->quoted_amount" :currency="$request->currency" /></td>
-                    <td><x-date :value="$request->created_at" /></td>
-                </tr>
-            @endforeach
-        </x-table>
+                @foreach ($awaitingCash as $request)
+                    <tr>
+                        <td class="font-medium text-stone-900">{{ $request->store?->name ?? $request->application?->name }}</td>
+                        <td><x-badge :status="$request->type" /></td>
+                        <td><x-money :amount="$request->quoted_amount" :currency="$request->currency" /></td>
+                        <td><x-date :value="$request->created_at" /></td>
+                    </tr>
+                @endforeach
+            </x-table>
+        @endif
     </div>
 
     <x-card title="الطلبات حسب الحالة">

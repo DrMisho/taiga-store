@@ -62,6 +62,8 @@ class ProductSearchApiTest extends TestCase
 
     public function test_search_never_reveals_products_buyers_may_not_see(): void
     {
+        config()->set('marketplace.subscriptions_enabled', true);
+
         $this->productIn($this->merchantStore(), ['title' => 'قهوة ظاهرة']);
         $this->productIn($this->merchantStore('suspended'), ['title' => 'قهوة متجر موقوف']);
         $this->productIn($this->merchantStore('expired'), ['title' => 'قهوة متجر منتهي']);

@@ -56,16 +56,48 @@ class MerchantOnboardingService
     public function approve(StoreApplication $application, User $admin): StoreApplication
     {
         return DB::transaction(function () use ($application, $admin): StoreApplication {
+            $subscriptionsEnabled = SubscriptionService::isEnabled();
+
+            // Keep the same lock order as reject/confirmCash when closing any legacy open request.
+            $legacyRequest = ! $subscriptionsEnabled
+                ? SubscriptionRequest::query()
+                    ->where('store_application_id', $application->getKey())
+                    ->awaitingCash()
+                    ->lockForUpdate()
+                    ->first()
+                : null;
+
             $application = StoreApplication::query()->lockForUpdate()->findOrFail($application->getKey());
 
-            if ($application->status !== ApplicationStatus::PendingReview) {
+            $canApprove = $subscriptionsEnabled
+                ? $application->status === ApplicationStatus::PendingReview
+                : in_array($application->status, [ApplicationStatus::PendingReview, ApplicationStatus::ApprovedAwaitingPayment], true);
+
+            if (! $canApprove) {
                 throw BusinessException::conflict('تمت معالجة هذا الطلب مسبقًا.', 'APPLICATION_ALREADY_REVIEWED');
             }
 
-            $application->status = ApplicationStatus::ApprovedAwaitingPayment;
             $application->rejection_reason = null;
             $application->reviewed_by = $admin->getKey();
             $application->reviewed_at = now();
+
+            if (! $subscriptionsEnabled) {
+                $store = $this->subscriptions->createStoreFromApplication($application);
+
+                if ($legacyRequest !== null) {
+                    $legacyRequest->status = SubscriptionRequestStatus::Rejected;
+                    $legacyRequest->notes = 'تم تفعيل المتجر مجانًا أثناء تعليق نظام الاشتراكات.';
+                    $legacyRequest->save();
+                }
+
+                $this->audit->record($admin, 'application.approved', $application, [
+                    'store_id' => $store->getKey(),
+                ]);
+
+                return $application;
+            }
+
+            $application->status = ApplicationStatus::ApprovedAwaitingPayment;
             $application->save();
 
             $request = $this->subscriptions->openInitialRequest($application);

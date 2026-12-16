@@ -109,8 +109,10 @@ Route::prefix('merchant')->name('merchant.')->group(function () use ($taxonomyTy
             Route::put('banners/{banner}', [Merchant\BannerController::class, 'update'])->name('banners.update');
             Route::delete('banners/{banner}', [Merchant\BannerController::class, 'destroy'])->name('banners.destroy');
 
-            Route::get('subscription', [Merchant\SubscriptionController::class, 'index'])->name('subscription.index');
-            Route::post('subscription/renew', [Merchant\SubscriptionController::class, 'renew'])->name('subscription.renew');
+            Route::middleware('subscriptions')->group(function (): void {
+                Route::get('subscription', [Merchant\SubscriptionController::class, 'index'])->name('subscription.index');
+                Route::post('subscription/renew', [Merchant\SubscriptionController::class, 'renew'])->name('subscription.renew');
+            });
         });
     });
 });
@@ -139,11 +141,13 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'active', 'role:supe
     Route::post('users/{user}/suspend', [Admin\UserController::class, 'suspend'])->name('users.suspend');
     Route::post('users/{user}/reactivate', [Admin\UserController::class, 'reactivate'])->name('users.reactivate');
 
-    Route::get('subscriptions', [Admin\SubscriptionController::class, 'index'])->name('subscriptions.index');
-    Route::get('subscriptions/expiring', [Admin\SubscriptionController::class, 'expiring'])->name('subscriptions.expiring');
-    Route::put('subscriptions/plan', [Admin\SubscriptionController::class, 'updatePlan'])->name('subscriptions.plan');
-    Route::post('subscriptions/{subscriptionRequest}/confirm', [Admin\SubscriptionController::class, 'confirm'])->name('subscriptions.confirm');
-    Route::post('subscriptions/{subscriptionRequest}/reject', [Admin\SubscriptionController::class, 'reject'])->name('subscriptions.reject');
+    Route::middleware('subscriptions')->group(function (): void {
+        Route::get('subscriptions', [Admin\SubscriptionController::class, 'index'])->name('subscriptions.index');
+        Route::get('subscriptions/expiring', [Admin\SubscriptionController::class, 'expiring'])->name('subscriptions.expiring');
+        Route::put('subscriptions/plan', [Admin\SubscriptionController::class, 'updatePlan'])->name('subscriptions.plan');
+        Route::post('subscriptions/{subscriptionRequest}/confirm', [Admin\SubscriptionController::class, 'confirm'])->name('subscriptions.confirm');
+        Route::post('subscriptions/{subscriptionRequest}/reject', [Admin\SubscriptionController::class, 'reject'])->name('subscriptions.reject');
+    });
 
     Route::prefix('taxonomies/{type}')->whereIn('type', $taxonomyTypes)->name('taxonomies.')->group(function (): void {
         Route::get('/', [TaxonomyController::class, 'index'])->name('index');

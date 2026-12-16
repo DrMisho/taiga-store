@@ -34,7 +34,9 @@ class DashboardService
      */
     public function admin(): array
     {
-        return $this->remember('dashboard.admin', function (): array {
+        $subscriptionsEnabled = SubscriptionService::isEnabled();
+
+        return $this->remember('dashboard.admin.'.($subscriptionsEnabled ? 'paid' : 'free'), function () use ($subscriptionsEnabled): array {
             $now = now();
             $soon = $now->copy()->addDays(config('marketplace.limits.expiring_soon_days'));
 
@@ -43,15 +45,19 @@ class DashboardService
                 'buyers' => User::query()->where('role', UserRole::Buyer)->count(),
                 'active_products' => Product::query()->where('status', ProductStatus::Active)->count(),
                 'orders' => $this->countsByStatus(StoreOrder::query(), OrderStatus::values()),
-                'expiring_soon' => Store::query()->where('status', StoreStatus::Active)
-                    ->whereBetween('subscription_ends_at', [$now, $soon])->count(),
-                'expired' => Store::query()->where('status', StoreStatus::Active)
-                    ->where('subscription_ends_at', '<=', $now)->count(),
+                'expiring_soon' => $subscriptionsEnabled
+                    ? Store::query()->where('status', StoreStatus::Active)
+                        ->whereBetween('subscription_ends_at', [$now, $soon])->count()
+                    : 0,
+                'expired' => $subscriptionsEnabled
+                    ? Store::query()->where('status', StoreStatus::Active)
+                        ->where('subscription_ends_at', '<=', $now)->count()
+                    : 0,
                 // Confirmed cash receipts only; never order values (DEC-020).
-                'cash_total' => $this->confirmedCash(),
-                'cash_this_month' => $this->confirmedCash($now->copy()->startOfMonth()),
+                'cash_total' => $subscriptionsEnabled ? $this->confirmedCash() : '0.00',
+                'cash_this_month' => $subscriptionsEnabled ? $this->confirmedCash($now->copy()->startOfMonth()) : '0.00',
                 'pending_applications' => StoreApplication::query()->where('status', ApplicationStatus::PendingReview)->count(),
-                'awaiting_cash' => SubscriptionRequest::query()->awaitingCash()->count(),
+                'awaiting_cash' => $subscriptionsEnabled ? SubscriptionRequest::query()->awaitingCash()->count() : 0,
                 'open_tickets' => SupportTicket::query()->where('status', TicketStatus::Open)->count(),
             ];
         });

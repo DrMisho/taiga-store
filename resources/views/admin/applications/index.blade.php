@@ -1,6 +1,16 @@
-<x-layouts.portal title="طلبات الانضمام" subtitle="طلبات التجار لفتح متاجر. القبول يفتح طلب قبض نقدي، والمتجر يُفعَّل بعد تأكيد القبض.">
+@php
+    $subscriptionsEnabled = \App\Services\SubscriptionService::isEnabled();
+    $statusOptions = \App\Enums\ApplicationStatus::options();
+
+    if (! $subscriptionsEnabled && request('status') !== \App\Enums\ApplicationStatus::ApprovedAwaitingPayment->value) {
+        unset($statusOptions[\App\Enums\ApplicationStatus::ApprovedAwaitingPayment->value]);
+    }
+@endphp
+
+<x-layouts.portal title="طلبات الانضمام"
+                  :subtitle="$subscriptionsEnabled ? 'طلبات التجار لفتح متاجر. القبول يفتح طلب قبض نقدي، والمتجر يُفعَّل بعد تأكيد القبض.' : 'طلبات التجار لفتح متاجر. يُفعَّل المتجر فور قبول الطلب.'">
     <x-filters>
-        <x-filter-select name="status" label="الحالة" :options="\App\Enums\ApplicationStatus::options()" />
+        <x-filter-select name="status" label="الحالة" :options="$statusOptions" />
     </x-filters>
 
     <x-table :rows="$applications" empty="لا توجد طلبات انضمام." empty-icon="clipboard">

@@ -10,14 +10,14 @@
             <x-button :href="route('merchant.tickets.create')" variant="secondary" size="sm">فتح تذكرة</x-button>
         </x-slot:action>
     </x-alert>
-@elseif (! $store->hasValidSubscription())
+@elseif (\App\Services\SubscriptionService::isEnabled() && ! $store->hasValidSubscription())
     <x-alert tone="warning" title="انتهى اشتراك المتجر">
         منتجاتك مخفية عن المشترين ولا يمكن نشر تعديلات جديدة حتى تجديد الاشتراك. طلباتك السابقة ما زالت متاحة للمتابعة.
         <x-slot:action>
             <x-button :href="route('merchant.subscription.index')" size="sm">تجديد الاشتراك</x-button>
         </x-slot:action>
     </x-alert>
-@elseif ($store->isExpiringSoon())
+@elseif (\App\Services\SubscriptionService::isEnabled() && $store->isExpiringSoon())
     <x-alert tone="info">
         ينتهي اشتراك متجرك خلال <strong>{{ $store->subscriptionDaysLeft() }}</strong> يوم.
         <x-slot:action>

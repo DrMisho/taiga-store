@@ -43,16 +43,25 @@
         </x-table>
 
         <div class="space-y-6">
-            <x-card title="الاشتراك">
-                <dl class="divide-y divide-stone-100">
-                    <x-detail label="حالة المتجر"><x-badge :status="$store->status" /></x-detail>
-                    <x-detail label="ينتهي في"><x-date :value="$store->subscription_ends_at" :time="false" /></x-detail>
-                    <x-detail label="الأيام المتبقية">{{ $store->subscriptionDaysLeft() }}</x-detail>
-                </dl>
-                <x-slot:footer>
-                    <a href="{{ route('merchant.subscription.index') }}" class="text-sm font-medium text-brand-700 hover:underline">إدارة الاشتراك</a>
-                </x-slot:footer>
-            </x-card>
+            @if (\App\Services\SubscriptionService::isEnabled())
+                <x-card title="الاشتراك">
+                    <dl class="divide-y divide-stone-100">
+                        <x-detail label="حالة المتجر"><x-badge :status="$store->status" /></x-detail>
+                        <x-detail label="ينتهي في"><x-date :value="$store->subscription_ends_at" :time="false" /></x-detail>
+                        <x-detail label="الأيام المتبقية">{{ $store->subscriptionDaysLeft() }}</x-detail>
+                    </dl>
+                    <x-slot:footer>
+                        <a href="{{ route('merchant.subscription.index') }}" class="text-sm font-medium text-brand-700 hover:underline">إدارة الاشتراك</a>
+                    </x-slot:footer>
+                </x-card>
+            @else
+                <x-card title="حالة المتجر">
+                    <dl class="divide-y divide-stone-100">
+                        <x-detail label="الحالة"><x-badge :status="$store->status" /></x-detail>
+                        <x-detail label="الاشتراك"><x-badge tone="success">مجاني</x-badge></x-detail>
+                    </dl>
+                </x-card>
+            @endif
 
             <x-card title="الطلبات حسب الحالة">
                 <ul class="space-y-3">

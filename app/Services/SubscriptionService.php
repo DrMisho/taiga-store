@@ -30,6 +30,11 @@ class SubscriptionService
 {
     public function __construct(private readonly AuditLogger $audit) {}
 
+    public static function isEnabled(): bool
+    {
+        return (bool) config('marketplace.subscriptions_enabled', false);
+    }
+
     public function currentPlan(): ?SubscriptionPlan
     {
         return SubscriptionPlan::query()->active()->orderBy('id')->first();
@@ -75,6 +80,10 @@ class SubscriptionService
 
     public function requestRenewal(Store $store): SubscriptionRequest
     {
+        if (! self::isEnabled()) {
+            throw BusinessException::conflict('نظام الاشتراكات معلّق حاليًا؛ الاستخدام مجاني لجميع المتاجر.', 'SUBSCRIPTIONS_DISABLED');
+        }
+
         if ($store->isSuspended()) {
             throw BusinessException::forbidden('المتجر معلّق من قبل الإدارة. يرجى التواصل مع الدعم.', 'STORE_SUSPENDED');
         }
@@ -182,16 +191,10 @@ class SubscriptionService
     }
 
     /**
-     * First activation: turn the approved application into the merchant's store.
+     * Turn an approved application into the merchant's active store.
      */
-    private function activateStore(SubscriptionRequest $request): Store
+    public function createStoreFromApplication(StoreApplication $application): Store
     {
-        $application = StoreApplication::query()->lockForUpdate()->findOrFail($request->store_application_id);
-
-        if ($application->status !== ApplicationStatus::ApprovedAwaitingPayment) {
-            throw BusinessException::conflict('طلب افتتاح المتجر ليس بانتظار الدفع.', 'APPLICATION_NOT_AWAITING_PAYMENT');
-        }
-
         $store = new Store($application->only([
             'name', 'description', 'phone', 'logo_path', 'governorate_id', 'city', 'address_line',
         ]));
@@ -205,6 +208,20 @@ class SubscriptionService
         $application->save();
 
         return $store;
+    }
+
+    /**
+     * First activation: turn the approved application into the merchant's store.
+     */
+    private function activateStore(SubscriptionRequest $request): Store
+    {
+        $application = StoreApplication::query()->lockForUpdate()->findOrFail($request->store_application_id);
+
+        if ($application->status !== ApplicationStatus::ApprovedAwaitingPayment) {
+            throw BusinessException::conflict('طلب افتتاح المتجر ليس بانتظار الدفع.', 'APPLICATION_NOT_AWAITING_PAYMENT');
+        }
+
+        return $this->createStoreFromApplication($application);
     }
 
     /**

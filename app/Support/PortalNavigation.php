@@ -7,6 +7,7 @@ use App\Enums\TaxonomyType;
 use App\Enums\UserRole;
 use App\Models\User;
 use App\Services\DashboardService;
+use App\Services\SubscriptionService;
 use Illuminate\Http\Request;
 
 /**
@@ -38,17 +39,23 @@ class PortalNavigation
     {
         $stats = $this->dashboard->admin();
         $buyersOnly = $this->request->query('role') === UserRole::Buyer->value;
+        $subscriptionsEnabled = SubscriptionService::isEnabled();
+
+        $merchantItems = [
+            $this->item('طلبات الانضمام', 'admin.applications.index', 'clipboard', 'admin.applications.*', $stats['pending_applications']),
+            $this->item('المتاجر', 'admin.stores.index', 'briefcase', 'admin.stores.*'),
+        ];
+
+        if ($subscriptionsEnabled) {
+            $merchantItems[] = $this->item('الاشتراكات والقبض', 'admin.subscriptions.index', 'credit-card', 'admin.subscriptions.index', $stats['awaiting_cash']);
+            $merchantItems[] = $this->item('تنتهي قريبًا', 'admin.subscriptions.expiring', 'clock', badge: $stats['expiring_soon']);
+        }
 
         return [
             $this->group(null, [
                 $this->item('لوحة المعلومات', 'admin.dashboard', 'home'),
             ]),
-            $this->group('التجار والاشتراكات', [
-                $this->item('طلبات الانضمام', 'admin.applications.index', 'clipboard', 'admin.applications.*', $stats['pending_applications']),
-                $this->item('المتاجر', 'admin.stores.index', 'briefcase', 'admin.stores.*'),
-                $this->item('الاشتراكات والقبض', 'admin.subscriptions.index', 'credit-card', 'admin.subscriptions.index', $stats['awaiting_cash']),
-                $this->item('تنتهي قريبًا', 'admin.subscriptions.expiring', 'clock', badge: $stats['expiring_soon']),
-            ]),
+            $this->group($subscriptionsEnabled ? 'التجار والاشتراكات' : 'التجار', $merchantItems),
             $this->group('السوق', [
                 $this->taxonomyItem(Portal::Admin, TaxonomyType::Category, 'grid'),
                 $this->taxonomyItem(Portal::Admin, TaxonomyType::Tag, 'tag'),
@@ -95,7 +102,7 @@ class PortalNavigation
             $this->group('المبيعات', [
                 $this->item('الطلبات', 'merchant.orders.index', 'shopping-bag', 'merchant.orders.*', $stats['orders']['pending']),
             ]),
-            $this->accountGroup([$this->item('الاشتراك', 'merchant.subscription.index', 'credit-card')]),
+            $this->accountGroup(SubscriptionService::isEnabled() ? [$this->item('الاشتراك', 'merchant.subscription.index', 'credit-card')] : []),
         ];
     }
 

@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ReasonRequest;
 use App\Models\StoreApplication;
 use App\Services\MerchantOnboardingService;
+use App\Services\SubscriptionService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -47,7 +48,11 @@ class ApplicationController extends Controller
     {
         $this->onboarding->approve($application, $request->user());
 
-        return back()->with('success', 'تم قبول الطلب وفتح طلب القبض النقدي للاشتراك الأول.');
+        $message = SubscriptionService::isEnabled()
+            ? 'تم قبول الطلب وفتح طلب القبض النقدي للاشتراك الأول.'
+            : 'تم قبول الطلب وتفعيل المتجر بنجاح.';
+
+        return back()->with('success', $message);
     }
 
     public function reject(ReasonRequest $request, StoreApplication $application): RedirectResponse

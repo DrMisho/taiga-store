@@ -1,19 +1,28 @@
 @use('App\Enums\ApplicationStatus')
+@use('App\Services\SubscriptionService')
 
 @php
     $status = $application?->status;
     $cash = $application?->subscriptionRequest;
+    $subscriptionsEnabled = SubscriptionService::isEnabled();
+    $steps = $subscriptionsEnabled
+        ? [
+            ['تقديم الطلب', true],
+            ['موافقة الإدارة', in_array($status, [ApplicationStatus::ApprovedAwaitingPayment, ApplicationStatus::Activated], true)],
+            ['تأكيد الدفع النقدي والتفعيل', $status === ApplicationStatus::Activated],
+        ]
+        : [
+            ['تقديم الطلب', true],
+            ['موافقة الإدارة وتفعيل المتجر', $status === ApplicationStatus::Activated],
+        ];
 @endphp
 
-<x-layouts.portal title="طلب فتح متجر" subtitle="يُفعَّل متجرك بعد موافقة الإدارة ثم تأكيد استلام الاشتراك الأول نقدًا.">
-    {{-- Where the merchant stands, in three steps. --}}
+<x-layouts.portal title="طلب فتح متجر"
+                  :subtitle="$subscriptionsEnabled ? 'يُفعَّل متجرك بعد موافقة الإدارة ثم تأكيد استلام الاشتراك الأول نقدًا.' : 'يُفعَّل متجرك فور موافقة الإدارة على طلبك.'">
+    {{-- Where the merchant stands. --}}
     @if ($application)
-        <ol class="grid gap-3 sm:grid-cols-3">
-            @foreach ([
-                ['تقديم الطلب', true],
-                ['موافقة الإدارة', in_array($status, [ApplicationStatus::ApprovedAwaitingPayment, ApplicationStatus::Activated], true)],
-                ['تأكيد الدفع النقدي والتفعيل', $status === ApplicationStatus::Activated],
-            ] as $index => [$label, $done])
+        <ol @class(['grid gap-3', 'sm:grid-cols-3' => $subscriptionsEnabled, 'sm:grid-cols-2' => ! $subscriptionsEnabled])>
+            @foreach ($steps as $index => [$label, $done])
                 <li @class(['flex items-center gap-3 rounded-2xl border p-4 text-sm font-medium shadow-card', 'border-brand-200 bg-brand-50 text-brand-900' => $done, 'border-stone-200 bg-white text-stone-500' => ! $done])>
                     <span @class(['grid size-8 shrink-0 place-items-center rounded-full text-xs font-bold', 'bg-brand-600 text-white' => $done, 'bg-stone-100 text-stone-500' => ! $done])>
                         @if ($done) <x-icon name="check-circle" class="size-4" /> @else {{ $index + 1 }} @endif
@@ -29,14 +38,20 @@
             استلمنا طلبك وستراجعه إدارة المنصة. ستظهر النتيجة في هذه الصفحة.
         </x-alert>
     @elseif ($status === ApplicationStatus::ApprovedAwaitingPayment)
-        <x-alert tone="success" title="تمت الموافقة على طلبك">
-            بقيت خطوة واحدة: دفع قيمة الاشتراك الأول نقدًا لإدارة المنصة.
-            @if ($cash)
-                المبلغ المطلوب: <strong><x-money :amount="$cash->quoted_amount" :currency="$cash->currency" /></strong>.
-            @endif
-            للتنسيق تواصل مع الإدارة على الرقم <span class="ltr-text font-semibold">{{ $supportPhone ?: '—' }}</span>،
-            وسيُفعَّل متجرك فور تأكيد الاستلام.
-        </x-alert>
+        @if ($subscriptionsEnabled)
+            <x-alert tone="success" title="تمت الموافقة على طلبك">
+                بقيت خطوة واحدة: دفع قيمة الاشتراك الأول نقدًا لإدارة المنصة.
+                @if ($cash)
+                    المبلغ المطلوب: <strong><x-money :amount="$cash->quoted_amount" :currency="$cash->currency" /></strong>.
+                @endif
+                للتنسيق تواصل مع الإدارة على الرقم <span class="ltr-text font-semibold">{{ $supportPhone ?: '—' }}</span>،
+                وسيُفعَّل متجرك فور تأكيد الاستلام.
+            </x-alert>
+        @else
+            <x-alert tone="info" title="طلبك قيد استكمال التفعيل">
+                تمت الموافقة على طلبك وستُكمل إدارة المنصة تفعيل متجرك قريبًا.
+            </x-alert>
+        @endif
     @elseif ($status === ApplicationStatus::Rejected)
         <x-alert tone="danger" title="لم تتم الموافقة على الطلب">
             <span class="font-medium">السبب:</span> {{ $application->rejection_reason }}

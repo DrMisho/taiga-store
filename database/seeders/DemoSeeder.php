@@ -113,7 +113,7 @@ class DemoSeeder extends Seeder
         $password = config('marketplace.demo_password') ?: Str::password(16, symbols: false);
         $admin = $this->administrator($password);
 
-        if (! $this->subscriptions->currentPlan()?->hasRealPrice()) {
+        if (SubscriptionService::isEnabled() && ! $this->subscriptions->currentPlan()?->hasRealPrice()) {
             $this->subscriptions->updatePlanPrice($this->subscriptions->currentPlan(), self::PLAN_PRICE, $admin);
         }
 
@@ -126,8 +126,10 @@ class DemoSeeder extends Seeder
         $this->seedOnboardingQueue($admin, $password);
         $this->seedOrders($stores, $admin, $password);
 
-        // One store is about to expire and has already asked to renew.
-        $this->subscriptions->requestRenewal($stores[2]);
+        if (SubscriptionService::isEnabled()) {
+            // One store is about to expire and has already asked to renew.
+            $this->subscriptions->requestRenewal($stores[2]);
+        }
 
         $this->command?->table(['الدور', 'البريد الإلكتروني', 'كلمة المرور'], [
             ['مدير', $admin->email, $admin->wasRecentlyCreated ? $password : '(كلمة مرور المدير الحالية)'],
@@ -157,11 +159,16 @@ class DemoSeeder extends Seeder
         $application = $this->apply($merchant, $definition);
 
         $this->onboarding->approve($application, $admin);
-        $request = $this->subscriptions->confirmCash(
-            $application->subscriptionRequest()->firstOrFail(), $admin, self::PLAN_PRICE, 'DEMO-'.Str::padLeft((string) $number, 4, '0'),
-        );
 
-        $store = Store::query()->findOrFail($request->store_id);
+        if (SubscriptionService::isEnabled()) {
+            $request = $this->subscriptions->confirmCash(
+                $application->subscriptionRequest()->firstOrFail(), $admin, self::PLAN_PRICE, 'DEMO-'.Str::padLeft((string) $number, 4, '0'),
+            );
+
+            $store = Store::query()->findOrFail($request->store_id);
+        } else {
+            $store = $merchant->store()->firstOrFail();
+        }
         $category = Category::query()->where('name', $definition['category'])->firstOrFail();
 
         foreach ($definition['products'] as $position => [$title, $price, $salePrice, $type, $tags]) {
@@ -199,11 +206,13 @@ class DemoSeeder extends Seeder
         // Waiting for review.
         $this->apply($this->register('applicant', 1, UserRole::Merchant, $password), $definition('عطارة الشرق', 'Latakia', 'اللاذقية'));
 
-        // Approved, waiting for the cash payment.
-        $this->onboarding->approve(
-            $this->apply($this->register('applicant', 2, UserRole::Merchant, $password), $definition('ركن الهدايا', 'Hama', 'حماة')),
-            $admin,
-        );
+        if (SubscriptionService::isEnabled()) {
+            // Approved, waiting for the cash payment.
+            $this->onboarding->approve(
+                $this->apply($this->register('applicant', 2, UserRole::Merchant, $password), $definition('ركن الهدايا', 'Hama', 'حماة')),
+                $admin,
+            );
+        }
 
         // Rejected: the merchant sees the reason and may apply again.
         $this->onboarding->reject(

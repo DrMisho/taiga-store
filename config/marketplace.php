@@ -20,6 +20,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Monthly subscriptions toggle
+    |--------------------------------------------------------------------------
+    |
+    | When false, the monthly subscription system is suspended: all active
+    | stores operate for free with no expiry notices, and approving a store
+    | application activates the store directly without cash confirmation.
+    | All tables, models, services and views remain intact for re-enabling.
+    |
+    */
+
+    'subscriptions_enabled' => filter_var(env('MARKETPLACE_SUBSCRIPTIONS_ENABLED', false), FILTER_VALIDATE_BOOL),
+
+    /*
+    |--------------------------------------------------------------------------
     | Seed defaults
     |--------------------------------------------------------------------------
     |

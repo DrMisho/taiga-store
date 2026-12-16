@@ -1,4 +1,6 @@
-<x-layouts.portal title="المتاجر" subtitle="المتاجر المفعَّلة على المنصة وحالة اشتراك كل منها.">
+@php($subscriptionsEnabled = \App\Services\SubscriptionService::isEnabled())
+
+<x-layouts.portal title="المتاجر" :subtitle="$subscriptionsEnabled ? 'المتاجر المفعَّلة على المنصة وحالة اشتراك كل منها.' : 'المتاجر المفعَّلة على المنصة.'">
     <x-filters search placeholder="اسم المتجر (يبدأ بـ)...">
         <x-filter-select name="status" label="الحالة" :options="\App\Enums\StoreStatus::options()" />
         <x-filter-select name="governorate_id" label="المحافظة" :options="$governorates" />
@@ -10,7 +12,7 @@
             <th>التاجر</th>
             <th>المحافظة</th>
             <th>الحالة</th>
-            <th>نهاية الاشتراك</th>
+            <th>{{ $subscriptionsEnabled ? 'نهاية الاشتراك' : 'تاريخ التفعيل' }}</th>
             <th class="w-px"><span class="sr-only">إجراءات</span></th>
         </x-slot:head>
 
@@ -26,10 +28,14 @@
                 <td>{{ $store->governorate->name_ar }}</td>
                 <td><x-badge :status="$store->status" /></td>
                 <td>
-                    <x-date :value="$store->subscription_ends_at" :time="false" />
-                    @unless ($store->hasValidSubscription())
-                        <x-badge tone="danger" class="ms-1">منتهٍ</x-badge>
-                    @endunless
+                    @if ($subscriptionsEnabled)
+                        <x-date :value="$store->subscription_ends_at" :time="false" />
+                        @unless ($store->hasValidSubscription())
+                            <x-badge tone="danger" class="ms-1">منتهٍ</x-badge>
+                        @endunless
+                    @else
+                        <x-date :value="$store->activated_at" :time="false" />
+                    @endif
                 </td>
                 <td><x-button :href="route('admin.stores.show', $store)" variant="ghost" size="sm" icon="eye">عرض</x-button></td>
             </tr>

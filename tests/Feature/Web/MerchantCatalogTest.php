@@ -169,6 +169,8 @@ class MerchantCatalogTest extends TestCase
     /** PROD-005 */
     public function test_an_expired_store_cannot_change_its_catalogue_but_keeps_read_access(): void
     {
+        config()->set('marketplace.subscriptions_enabled', true);
+
         $store = $this->actingAsMerchant($this->merchantStore('expired'));
         $product = $this->productIn($store);
 

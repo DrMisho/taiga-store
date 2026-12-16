@@ -11,6 +11,7 @@ use App\Models\SubscriptionPlan;
 use App\Models\SubscriptionRequest;
 use App\Models\SupportTicket;
 use App\Models\User;
+use App\Services\SubscriptionService;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Route as RoutingRoute;
@@ -55,9 +56,13 @@ class AdminPortalTest extends TestCase
                     $response = $this->get($url);
 
                     // The merchant has a store, so the application screen forwards to the dashboard.
-                    $route->getName() === 'merchant.application.show'
-                        ? $response->assertRedirect(route('merchant.dashboard'))
-                        : $response->assertOk();
+                    if ($route->getName() === 'merchant.application.show') {
+                        $response->assertRedirect(route('merchant.dashboard'));
+                    } elseif (! SubscriptionService::isEnabled() && in_array('subscriptions', $route->gatherMiddleware(), true)) {
+                        $response->assertNotFound();
+                    } else {
+                        $response->assertOk();
+                    }
                     $visited++;
                 }
             }
@@ -71,13 +76,18 @@ class AdminPortalTest extends TestCase
         foreach ([
             '/admin/applications?status=pending_review', '/admin/stores?q=متجر&status=active&governorate_id='.$store->governorate_id,
             '/admin/users?role=buyer&status=active&q='.mb_substr($buyer->name, 0, 3), '/admin/users?role=merchant',
-            '/admin/subscriptions?status=confirmed&type=renewal', "/admin/banners?state=active&store_id={$store->id}", '/admin/banners?state=blocked',
+            "/admin/banners?state=active&store_id={$store->id}", '/admin/banners?state=blocked',
             '/admin/tickets?status=open&type=complaint&role=buyer', '/admin/taxonomies/categories?active=0&q=x', "/admin/users/{$store->owner_user_id}",
         ] as $url) {
             $this->get($url)->assertOk();
         }
 
-        $this->get('/admin/subscriptions')->assertOk()->assertSee($renewal->store->name);
+        if (SubscriptionService::isEnabled()) {
+            $this->get('/admin/subscriptions?status=confirmed&type=renewal')->assertOk();
+            $this->get('/admin/subscriptions')->assertOk()->assertSee($renewal->store->name);
+        } else {
+            $this->get('/admin/subscriptions')->assertNotFound();
+        }
         $this->get('/admin/banners')->assertOk()->assertSee($banner->store->name);
     }
 
@@ -114,6 +124,8 @@ class AdminPortalTest extends TestCase
     /** ADMIN-001 */
     public function test_the_dashboard_reports_confirmed_subscription_cash_never_order_values(): void
     {
+        config()->set('marketplace.subscriptions_enabled', true);
+
         $store = $this->merchantStore();
         $this->placeOrder($this->buyer(), [$this->productIn($store, ['price' => '999999.00'])->id => 3]);
 

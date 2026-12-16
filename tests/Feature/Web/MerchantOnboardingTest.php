@@ -62,6 +62,8 @@ class MerchantOnboardingTest extends TestCase
     /** STORE-002 */
     public function test_approval_needs_a_real_plan_price_and_opens_a_cash_request_without_activating(): void
     {
+        config()->set('marketplace.subscriptions_enabled', true);
+
         $plan = SubscriptionPlan::factory()->unpriced()->create();
         $application = StoreApplication::factory()->create();
         $admin = $this->actingAsAdmin();
@@ -96,6 +98,7 @@ class MerchantOnboardingTest extends TestCase
     /** STORE-003 */
     public function test_confirming_the_cash_activates_the_store_with_one_month_exactly_once(): void
     {
+        config()->set('marketplace.subscriptions_enabled', true);
         $this->freezeSecond();
 
         SubscriptionPlan::factory()->create();
@@ -163,6 +166,8 @@ class MerchantOnboardingTest extends TestCase
 
     public function test_rejecting_an_approved_application_cancels_its_cash_request(): void
     {
+        config()->set('marketplace.subscriptions_enabled', true);
+
         SubscriptionPlan::factory()->create();
         $application = StoreApplication::factory()->create();
         $admin = $this->actingAsAdmin();
@@ -181,6 +186,7 @@ class MerchantOnboardingTest extends TestCase
     /** STORE-005, STORE-006 */
     public function test_a_renewal_continues_an_active_subscription_and_restarts_a_lapsed_one(): void
     {
+        config()->set('marketplace.subscriptions_enabled', true);
         $this->freezeSecond();
         SubscriptionPlan::factory()->create();
 
@@ -219,6 +225,8 @@ class MerchantOnboardingTest extends TestCase
     /** STORE-007 */
     public function test_a_price_change_applies_to_new_requests_only(): void
     {
+        config()->set('marketplace.subscriptions_enabled', true);
+
         $plan = SubscriptionPlan::factory()->create(['price' => '150000.00']);
         $store = $this->actingAsMerchant();
         $this->post('/merchant/subscription/renew');
@@ -246,6 +254,8 @@ class MerchantOnboardingTest extends TestCase
     /** STORE-008 */
     public function test_a_suspended_store_is_hidden_and_frozen_and_reactivation_does_not_extend_it(): void
     {
+        config()->set('marketplace.subscriptions_enabled', true);
+
         SubscriptionPlan::factory()->create();
         $store = $this->merchantStore();
         $product = $this->productIn($store);
@@ -296,6 +306,67 @@ class MerchantOnboardingTest extends TestCase
         $this->assertTrue($store->subscription_ends_at->isBefore(now()->addMonths(2)));
         Storage::disk('public')->assertExists($store->logo_path);
         $this->assertNotSame('متجر الياسمين', $other->refresh()->name);
+    }
+
+    public function test_when_subscriptions_are_suspended_approving_an_application_activates_the_store_directly(): void
+    {
+        $application = StoreApplication::factory()->create();
+        $admin = $this->actingAsAdmin();
+
+        $this->post("/admin/applications/{$application->id}/approve")->assertSessionHas('success');
+
+        $application->refresh();
+        $store = Store::query()->sole();
+
+        $this->assertSame(ApplicationStatus::Activated, $application->status);
+        $this->assertSame($admin->id, $application->reviewed_by);
+        $this->assertSame($application->merchant_user_id, $store->owner_user_id);
+        $this->assertSame(StoreStatus::Active, $store->status);
+        $this->assertNull($store->subscription_ends_at);
+        $this->assertSame(0, SubscriptionRequest::query()->count());
+        $this->assertSame(0, Subscription::query()->count());
+        $this->assertDatabaseHas('admin_audit_logs', ['action' => 'application.approved', 'actor_user_id' => $admin->id, 'entity_id' => $application->id]);
+
+        // Approving a second time is refused.
+        $this->post("/admin/applications/{$application->id}/approve")->assertSessionHas('error');
+        $this->assertSame(1, Store::query()->count());
+
+        // Subscription screens are suspended while free mode is active.
+        $this->get('/admin/subscriptions')->assertNotFound();
+        $this->get('/admin/subscriptions/expiring')->assertNotFound();
+
+        // The merchant enters their store immediately with no expiry notices and is visible to buyers.
+        $this->actingAs($store->owner()->firstOrFail());
+        $this->get('/merchant')
+            ->assertOk()
+            ->assertSee($store->name)
+            ->assertSee('مجاني')
+            ->assertDontSee('انتهى اشتراك المتجر')
+            ->assertDontSee('ينتهي اشتراك متجرك')
+            ->assertDontSee('إدارة الاشتراك');
+        $this->get('/merchant/subscription')->assertNotFound();
+        $this->post('/merchant/subscription/renew')->assertNotFound();
+        $this->getJson("/api/v1/stores/{$store->id}")->assertOk();
+    }
+
+    public function test_when_subscriptions_are_suspended_expired_and_expiring_stores_stay_active_without_notices(): void
+    {
+        $expiredStore = $this->merchantStore('expired');
+        $expiringStore = $this->merchantStore();
+        $expiringStore->forceFill(['subscription_ends_at' => now()->addDays(2)])->save();
+
+        $product = $this->productIn($expiredStore);
+
+        // Visible and sellable even with a past subscription_ends_at.
+        $this->getJson("/api/v1/stores/{$expiredStore->id}")->assertOk();
+        $this->getJson("/api/v1/products/{$product->id}")->assertOk();
+
+        $this->actingAsMerchant($expiredStore);
+        $this->get('/merchant')->assertOk()->assertDontSee('انتهى اشتراك المتجر')->assertDontSee('ينتهي اشتراك متجرك');
+        $this->post('/merchant/products', $this->productForm())->assertSessionHas('success');
+
+        $this->actingAsMerchant($expiringStore);
+        $this->get('/merchant')->assertOk()->assertDontSee('ينتهي اشتراك متجرك');
     }
 
     /**

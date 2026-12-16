@@ -78,7 +78,7 @@ class SupportAndErrorsApiTest extends TestCase
 
         $this->actingAsBuyer();
         $responses[403] = $this->getJson('/api/v1/store-orders/'.$this->placeOrder($this->buyer(), [$this->productIn($this->merchantStore())->id => 1])->storeOrders->first()->id);
-        $responses[409] = $this->postCheckout([$this->productIn($this->merchantStore('expired'))->id => 1]);
+        $responses[409] = $this->postCheckout([$this->productIn($this->merchantStore('suspended'))->id => 1]);
 
         foreach ($responses as $status => $response) {
             $response->assertStatus($status)->assertJsonStructure(['message', 'code', 'errors']);

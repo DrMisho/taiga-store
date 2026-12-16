@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\StoreStatus;
 use App\Exceptions\BusinessException;
 use App\Models\Concerns\Searchable;
+use App\Services\SubscriptionService;
 use App\Support\MediaStorage;
 use Database\Factories\StoreFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -64,8 +65,13 @@ class Store extends Model
      */
     public static function constrainVisibility(QueryBuilder $query): QueryBuilder
     {
-        return $query->where('stores.status', StoreStatus::Active)
-            ->where('stores.subscription_ends_at', '>', now());
+        $query->where('stores.status', StoreStatus::Active);
+
+        if (SubscriptionService::isEnabled()) {
+            $query->where('stores.subscription_ends_at', '>', now());
+        }
+
+        return $query;
     }
 
     public function isSuspended(): bool
@@ -75,9 +81,14 @@ class Store extends Model
 
     /**
      * Evaluated against the clock on every call; never a stored flag (BR-073).
+     * While subscriptions are suspended, every store is treated as valid (free).
      */
     public function hasValidSubscription(): bool
     {
+        if (! SubscriptionService::isEnabled()) {
+            return true;
+        }
+
         return $this->subscription_ends_at?->isFuture() ?? false;
     }
 
@@ -108,6 +119,10 @@ class Store extends Model
 
     public function subscriptionDaysLeft(): int
     {
+        if (! SubscriptionService::isEnabled() || $this->subscription_ends_at === null) {
+            return 0;
+        }
+
         return $this->hasValidSubscription()
             ? (int) ceil(now()->diffInSeconds($this->subscription_ends_at) / 86400)
             : 0;
@@ -115,6 +130,10 @@ class Store extends Model
 
     public function isExpiringSoon(): bool
     {
+        if (! SubscriptionService::isEnabled()) {
+            return false;
+        }
+
         return $this->hasValidSubscription()
             && $this->subscriptionDaysLeft() <= config('marketplace.limits.expiring_soon_days');
     }

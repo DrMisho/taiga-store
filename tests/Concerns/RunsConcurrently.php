@@ -45,6 +45,7 @@ trait RunsConcurrently
             'APP_ENV' => 'testing',
             'DB_DATABASE' => DB::connection()->getDatabaseName(),
             'CONCURRENT_WORKER_DISK_ROOT' => Storage::disk('public')->path(''),
+            'MARKETPLACE_SUBSCRIPTIONS_ENABLED' => config('marketplace.subscriptions_enabled') ? 'true' : 'false',
         ];
 
         $processes = [];

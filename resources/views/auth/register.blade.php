@@ -1,5 +1,11 @@
+@php
+    $registerSubheading = \App\Services\SubscriptionService::isEnabled()
+        ? 'أنشئ حسابك أولًا، ثم قدّم طلب فتح المتجر. يُفعَّل المتجر بعد موافقة الإدارة وتأكيد استلام الاشتراك الأول نقدًا.'
+        : 'أنشئ حسابك أولًا، ثم قدّم طلب فتح المتجر. يُفعَّل المتجر فور موافقة الإدارة.';
+@endphp
+
 <x-layouts.guest title="حساب تاجر جديد" heading="إنشاء حساب تاجر" :portal="$portal"
-                 subheading="أنشئ حسابك أولًا، ثم قدّم طلب فتح المتجر. يُفعَّل المتجر بعد موافقة الإدارة وتأكيد استلام الاشتراك الأول نقدًا.">
+                 :subheading="$registerSubheading">
     <form method="POST" action="{{ route('merchant.register.store') }}" class="space-y-5">
         @csrf
 

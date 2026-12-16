@@ -13,7 +13,11 @@
             <dl class="divide-y divide-stone-100">
                 <x-detail label="الحالة"><x-badge :status="$store->status" /></x-detail>
                 <x-detail label="تاريخ التفعيل"><x-date :value="$store->activated_at" :time="false" /></x-detail>
-                <x-detail label="نهاية الاشتراك"><x-date :value="$store->subscription_ends_at" :time="false" /></x-detail>
+                @if (\App\Services\SubscriptionService::isEnabled())
+                    <x-detail label="نهاية الاشتراك"><x-date :value="$store->subscription_ends_at" :time="false" /></x-detail>
+                @else
+                    <x-detail label="الاشتراك"><x-badge tone="success">مجاني</x-badge></x-detail>
+                @endif
             </dl>
         </x-card>
     </div>

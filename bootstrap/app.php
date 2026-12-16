@@ -5,6 +5,7 @@ use App\Exceptions\ApiExceptionRenderer;
 use App\Http\Middleware\EnsureAccountActive;
 use App\Http\Middleware\EnsureMerchantHasStore;
 use App\Http\Middleware\EnsureRole;
+use App\Http\Middleware\EnsureSubscriptionsEnabled;
 use App\Http\Middleware\ForceJsonResponse;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
@@ -30,6 +31,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => EnsureRole::class,
             'active' => EnsureAccountActive::class,
             'store' => EnsureMerchantHasStore::class,
+            'subscriptions' => EnsureSubscriptionsEnabled::class,
         ]);
 
         // Role and account checks run before route-model binding, so a user

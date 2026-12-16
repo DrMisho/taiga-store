@@ -55,6 +55,8 @@ class CatalogApiTest extends TestCase
     /** BR-010, STORE-007, STORE-008 */
     public function test_products_of_hidden_stores_inactive_products_and_inactive_categories_are_not_public(): void
     {
+        config()->set('marketplace.subscriptions_enabled', true);
+
         $visible = $this->productIn($this->merchantStore());
         $hidden = [
             'expired store' => $this->productIn($this->merchantStore('expired')),
@@ -173,6 +175,8 @@ class CatalogApiTest extends TestCase
     /** BAN-001, BAN-004 */
     public function test_home_shows_only_eligible_banners(): void
     {
+        config()->set('marketplace.subscriptions_enabled', true);
+
         $product = $this->productIn($this->merchantStore());
         $shown = PromotionBanner::factory()->forProduct($product)->create();
         PromotionBanner::factory()->forProduct($product)->create(['is_active' => false]);
