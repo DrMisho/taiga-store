@@ -21,6 +21,9 @@ return [
 
     'display_timezone' => env('MARKETPLACE_DISPLAY_TIMEZONE', 'Asia/Damascus'),
 
+    // Official system launch date shown in the header countdown timer (in display_timezone).
+    'launch_at' => env('MARKETPLACE_LAUNCH_AT', '2026-04-01 00:00:00'),
+
     /*
     |--------------------------------------------------------------------------
     | Monthly subscriptions toggle

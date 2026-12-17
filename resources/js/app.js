@@ -182,3 +182,57 @@ if (!window.__taigaProductFormBound) {
     document.addEventListener('change', handleCurrencyEvent);
     document.querySelectorAll('[data-currency-price]').forEach(refreshCurrencyPreview);
 }
+
+// 6. System launch countdown timer in the header.
+if (!window.__taigaLaunchCountdownBound) {
+    window.__taigaLaunchCountdownBound = true;
+
+    const pad = (value) => String(value).padStart(2, '0');
+
+    const updateCountdown = (el) => {
+        const targetMs = Date.parse(el.dataset.target || '');
+
+        if (Number.isNaN(targetMs)) {
+            return;
+        }
+
+        const diffSec = Math.max(0, Math.floor((targetMs - Date.now()) / 1000));
+        const days = Math.floor(diffSec / 86400);
+        const hours = Math.floor((diffSec % 86400) / 3600);
+        const minutes = Math.floor((diffSec % 3600) / 60);
+        const seconds = diffSec % 60;
+
+        const daysEl = el.querySelector('[data-countdown-days]');
+        const hoursEl = el.querySelector('[data-countdown-hours]');
+        const minutesEl = el.querySelector('[data-countdown-minutes]');
+        const secondsEl = el.querySelector('[data-countdown-seconds]');
+        const titleEl = el.querySelector('[data-countdown-title]');
+
+        if (daysEl) {
+            daysEl.textContent = pad(days);
+        }
+        if (hoursEl) {
+            hoursEl.textContent = pad(hours);
+        }
+        if (minutesEl) {
+            minutesEl.textContent = pad(minutes);
+        }
+        if (secondsEl) {
+            secondsEl.textContent = pad(seconds);
+        }
+        if (titleEl) {
+            titleEl.textContent = diffSec === 0
+                ? 'تم إطلاق النظام'
+                : 'العد التنازلي لإطلاق النظام';
+        }
+    };
+
+    const tickCountdowns = () => {
+        document.querySelectorAll('[data-launch-countdown]').forEach(updateCountdown);
+    };
+
+    if (document.querySelector('[data-launch-countdown]')) {
+        tickCountdowns();
+        window.setInterval(tickCountdowns, 1000);
+    }
+}

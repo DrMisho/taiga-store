@@ -55,11 +55,19 @@
     </aside>
 
     <div class="lg:ps-72">
-        <header class="sticky top-0 z-20 flex items-center gap-3 border-b border-stone-200 bg-white/85 px-4 py-3 backdrop-blur lg:hidden">
-            <label for="nav-toggle" class="grid size-10 cursor-pointer place-items-center rounded-lg text-stone-600 hover:bg-stone-100" aria-label="فتح القائمة">
-                <x-icon name="menu" />
-            </label>
-            <span class="text-sm font-bold text-stone-900">{{ $appName }}</span>
+        <header class="sticky top-0 z-20 border-b border-stone-200 bg-white/90 px-4 py-2.5 backdrop-blur sm:px-6 lg:px-10">
+            <div class="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3 lg:hidden">
+                    <label for="nav-toggle" class="grid size-10 cursor-pointer place-items-center rounded-lg text-stone-600 hover:bg-stone-100" aria-label="فتح القائمة">
+                        <x-icon name="menu" />
+                    </label>
+                    <span class="text-sm font-bold text-stone-900">{{ $appName }}</span>
+                </div>
+
+                <div class="w-full lg:flex-1">
+                    <x-launch-countdown />
+                </div>
+            </div>
         </header>
 
         <main class="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-10 lg:py-9">
