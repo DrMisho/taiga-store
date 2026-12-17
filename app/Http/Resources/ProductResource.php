@@ -5,6 +5,8 @@ namespace App\Http\Resources;
 use App\Models\Product;
 use App\Models\ProductImage;
 use App\Support\Settings;
+use Carbon\CarbonImmutable;
+use DateTimeInterface;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -21,6 +23,8 @@ class ProductResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
+        $attributes = $this->resource->getAttributes();
+
         return [
             'id' => $this->id,
             'title' => $this->title,
@@ -38,6 +42,10 @@ class ProductResource extends JsonResource
             'tags' => TaxonomyResource::collection($this->whenLoaded('tags')),
             'store' => StoreResource::make($this->whenLoaded('store')),
             'is_available' => $this->isPurchasable(),
+            'is_favorite' => (bool) ($attributes['is_favorite'] ?? false),
+            'favorited_at' => $this->whenHas('favorited_at', fn () => $attributes['favorited_at'] instanceof DateTimeInterface
+                ? $attributes['favorited_at']
+                : CarbonImmutable::parse((string) $attributes['favorited_at'])),
             'created_at' => $this->created_at,
         ];
     }

@@ -73,6 +73,7 @@ return [
         'cart_quantity' => 99,
         'cart_lines' => 30,
         'checkout_lines' => 30,
+        'favorites' => 200,
         'product_tags' => 10,
         'product_gallery' => 6,
         'product_specifications' => 20,

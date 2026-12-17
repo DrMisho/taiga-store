@@ -227,4 +227,12 @@ class Product extends Model
     {
         return $this->hasMany(PromotionBanner::class);
     }
+
+    /**
+     * @return HasMany<FavoriteProduct, $this>
+     */
+    public function favorites(): HasMany
+    {
+        return $this->hasMany(FavoriteProduct::class);
+    }
 }

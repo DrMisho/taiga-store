@@ -4,6 +4,7 @@ use App\Enums\TaxonomyType;
 use App\Enums\UserRole;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CartController;
+use App\Http\Controllers\Api\V1\FavoriteController;
 use App\Http\Controllers\Api\V1\MarketplaceController;
 use App\Http\Controllers\Api\V1\OrderController;
 use App\Http\Controllers\Api\V1\ProfileController;
@@ -60,6 +61,12 @@ Route::name('api.')->middleware('throttle:api')->group(function (): void {
             Route::post('cart/items', 'store')->name('items.store');
             Route::patch('cart/items/{cartItem}', 'update')->whereNumber('cartItem')->name('items.update');
             Route::delete('cart/items/{cartItem}', 'destroy')->whereNumber('cartItem')->name('items.destroy');
+        });
+
+        Route::controller(FavoriteController::class)->name('favorites.')->group(function (): void {
+            Route::get('favorites', 'index')->name('index');
+            Route::post('favorites', 'store')->name('store');
+            Route::delete('favorites/{product}', 'destroy')->whereNumber('product')->name('destroy');
         });
 
         Route::controller(OrderController::class)->group(function (): void {

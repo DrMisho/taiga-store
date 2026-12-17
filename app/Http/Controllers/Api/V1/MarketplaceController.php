@@ -12,8 +12,10 @@ use App\Http\Resources\StoreResource;
 use App\Http\Resources\TaxonomyResource;
 use App\Models\Governorate;
 use App\Services\CatalogService;
+use App\Services\FavoriteService;
 use App\Support\Settings;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 /**
@@ -21,7 +23,10 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
  */
 class MarketplaceController extends Controller
 {
-    public function __construct(private readonly CatalogService $catalog) {}
+    public function __construct(
+        private readonly CatalogService $catalog,
+        private readonly FavoriteService $favorites,
+    ) {}
 
     public function settings(Settings $settings): JsonResponse
     {
@@ -47,30 +52,48 @@ class MarketplaceController extends Controller
         );
     }
 
-    public function home(): JsonResponse
+    public function home(Request $request): JsonResponse
     {
+        $banners = $this->catalog->banners();
+        $latestProducts = $this->catalog->latestProducts();
+
+        $this->favorites->attachFlags(
+            [...$latestProducts, ...$banners->pluck('product')->filter()],
+            $request->user('sanctum'),
+        );
+
         return response()->json(['data' => [
-            'banners' => BannerResource::collection($this->catalog->banners()),
-            'latest_products' => ProductResource::collection($this->catalog->latestProducts()),
+            'banners' => BannerResource::collection($banners),
+            'latest_products' => ProductResource::collection($latestProducts),
             'categories' => TaxonomyResource::collection($this->catalog->categories()),
         ]]);
     }
 
-    public function banners(): AnonymousResourceCollection
+    public function banners(Request $request): AnonymousResourceCollection
     {
-        return BannerResource::collection($this->catalog->banners());
+        $banners = $this->catalog->banners();
+        $this->favorites->attachFlags($banners->pluck('product')->filter(), $request->user('sanctum'));
+
+        return BannerResource::collection($banners);
     }
 
     public function products(CatalogFilterRequest $request): AnonymousResourceCollection
     {
-        return ProductResource::collection(
-            $this->catalog->products($request->validated())->simplePaginate($request->perPage())->withQueryString(),
-        );
+        $page = $this->catalog->products($request->validated())
+            ->simplePaginate($request->perPage())
+            ->withQueryString();
+
+        $this->favorites->attachFlags($page->getCollection(), $request->user('sanctum'));
+
+        return ProductResource::collection($page);
     }
 
-    public function product(int $product): ProductResource
+    public function product(Request $request, int $product): ProductResource
     {
-        return ProductResource::make($this->catalog->product($product));
+        $item = $this->catalog->product($product);
+        $this->favorites->attachFlags([$item], $request->user('sanctum'));
+
+        return ProductResource::make($item);
     }
 
     public function stores(CatalogFilterRequest $request): AnonymousResourceCollection
@@ -90,10 +113,12 @@ class MarketplaceController extends Controller
         // 404 for a hidden store instead of an empty list.
         $store = $this->catalog->store($store);
 
-        return ProductResource::collection(
-            $this->catalog->products([...$request->validated(), 'store_id' => $store->getKey()])
-                ->simplePaginate($request->perPage())
-                ->withQueryString(),
-        );
+        $page = $this->catalog->products([...$request->validated(), 'store_id' => $store->getKey()])
+            ->simplePaginate($request->perPage())
+            ->withQueryString();
+
+        $this->favorites->attachFlags($page->getCollection(), $request->user('sanctum'));
+
+        return ProductResource::collection($page);
     }
 }

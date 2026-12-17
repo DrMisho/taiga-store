@@ -101,6 +101,14 @@ class User extends Authenticatable
     }
 
     /**
+     * @return HasMany<FavoriteProduct, $this>
+     */
+    public function favoriteProducts(): HasMany
+    {
+        return $this->hasMany(FavoriteProduct::class, 'buyer_id');
+    }
+
+    /**
      * @return HasMany<CheckoutGroup, $this>
      */
     public function checkoutGroups(): HasMany
