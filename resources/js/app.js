@@ -65,104 +65,120 @@ document.addEventListener('click', (event) => {
     rows.lastElementChild.querySelector('select, input')?.focus();
 });
 
-// 4. Specification name dropdown with custom fallback:
-//    choosing "__custom__" reveals the text input; choosing a preset jumps to the value input.
-document.addEventListener('change', (event) => {
-    const select = event.target.closest('[data-spec-select]');
+// 4 & 5. Product form enhancements: specification custom input + USD/SYP switch preview.
+if (!window.__taigaProductFormBound) {
+    window.__taigaProductFormBound = true;
 
-    if (!select) {
-        return;
-    }
+    const syncSpecRow = (select, shouldFocus = false) => {
+        const row = select.closest('[data-repeater-row]');
+        const wrap = row?.querySelector('[data-spec-custom-wrap]');
+        const customInput = row?.querySelector('[data-spec-custom]');
+        const valueInput = row?.querySelector('[data-spec-value]');
 
-    const row = select.closest('[data-repeater-row]');
-    const customInput = row?.querySelector('[data-spec-custom]');
-    const valueInput = row?.querySelector('[data-spec-value]');
-
-    if (!customInput) {
-        return;
-    }
-
-    const isCustom = select.value === '__custom__';
-    customInput.classList.toggle('hidden', !isCustom);
-
-    if (isCustom) {
-        customInput.focus();
-    } else {
-        customInput.value = '';
-
-        if (select.value !== '') {
-            valueInput?.focus();
+        if (!wrap || !customInput) {
+            return;
         }
-    }
-});
 
-// 5. USD/SYP product price switch with exact live SYP conversion preview.
-const PRICE_PATTERN = /^\d{1,10}(?:\.\d{1,2})?$/;
+        const isCustom = select.value === '__custom__';
+        wrap.hidden = !isCustom;
+        wrap.classList.toggle('hidden', !isCustom);
 
-const toMinor = (value) => {
-    const trimmed = String(value ?? '').trim();
+        if (isCustom) {
+            if (shouldFocus) {
+                customInput.focus();
+            }
+        } else {
+            customInput.value = '';
 
-    if (!PRICE_PATTERN.test(trimmed)) {
-        return null;
-    }
+            if (shouldFocus && select.value !== '') {
+                valueInput?.focus();
+            }
+        }
+    };
 
-    const [whole, fraction = ''] = trimmed.split('.');
+    document.addEventListener('change', (event) => {
+        const select = event.target.closest?.('[data-spec-select]');
 
-    return BigInt(whole) * 100n + BigInt(fraction.padEnd(2, '0'));
-};
+        if (select) {
+            syncSpecRow(select, true);
+        }
+    });
 
-const formatMinor = (minor) => {
-    const whole = (minor / 100n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-    const fraction = (minor % 100n).toString().padStart(2, '0');
+    document.querySelectorAll('[data-spec-select]').forEach((select) => syncSpecRow(select, false));
 
-    return fraction === '00' ? whole : `${whole}.${fraction}`;
-};
+    const PRICE_PATTERN = /^\d{1,10}(?:\.\d{1,2})?$/;
 
-const refreshCurrencyPreview = (container) => {
-    const toggle = container.querySelector('[data-currency-switch]');
-    const priceInput = container.querySelector('[data-price-input]');
-    const preview = container.querySelector('[data-price-preview]');
-    const amountEl = container.querySelector('[data-price-preview-amount]');
-    const hintEl = container.querySelector('[data-currency-hint]');
+    const toMinor = (value) => {
+        const trimmed = String(value ?? '').trim();
 
-    if (!toggle || !priceInput || !preview || !amountEl) {
-        return;
-    }
+        if (!PRICE_PATTERN.test(trimmed)) {
+            return null;
+        }
 
-    const isUsd = toggle.checked;
-    preview.classList.toggle('hidden', !isUsd);
+        const [whole, fraction = ''] = trimmed.split('.');
 
-    if (hintEl) {
-        hintEl.textContent = isUsd
-            ? 'سيظهر للمشتري تلقائيًا بالليرة السورية.'
-            : 'السعر بالليرة السورية (ل.س).';
-    }
+        return BigInt(whole) * 100n + BigInt(fraction.padEnd(2, '0'));
+    };
 
-    if (!isUsd) {
-        return;
-    }
+    const formatMinor = (minor) => {
+        const whole = (minor / 100n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+        const fraction = (minor % 100n).toString().padStart(2, '0');
 
-    const priceMinor = toMinor(priceInput.value);
-    const rateMinor = toMinor(container.dataset.exchangeRate);
+        return fraction === '00' ? whole : `${whole}.${fraction}`;
+    };
 
-    if (priceMinor === null || priceMinor <= 0n || rateMinor === null || rateMinor <= 0n) {
-        amountEl.textContent = 'أدخل السعر بالدولار لعرض القيمة بالليرة السورية';
+    const refreshCurrencyPreview = (container) => {
+        const toggle = container.querySelector('[data-currency-switch]');
+        const priceInput = container.querySelector('[data-price-input]');
+        const preview = container.querySelector('[data-price-preview]');
+        const amountEl = container.querySelector('[data-price-preview-amount]');
+        const hintEl = container.querySelector('[data-currency-hint]');
+        const labelEl = container.querySelector('[data-price-currency-label]');
 
-        return;
-    }
+        if (!toggle || !priceInput || !preview || !amountEl) {
+            return;
+        }
 
-    const convertedMinor = (priceMinor * rateMinor + 50n) / 100n;
-    amountEl.textContent = `السعر بالليرة السورية: ${formatMinor(convertedMinor)} ل.س`;
-};
+        const isUsd = toggle.checked;
+        preview.hidden = !isUsd;
+        preview.classList.toggle('hidden', !isUsd);
 
-const handleCurrencyEvent = (event) => {
-    const container = event.target.closest?.('[data-currency-price]');
+        if (hintEl) {
+            hintEl.textContent = isUsd
+                ? 'سيظهر للمشتري تلقائيًا بالليرة السورية.'
+                : 'السعر بالليرة السورية (ل.س).';
+        }
 
-    if (container) {
-        refreshCurrencyPreview(container);
-    }
-};
+        if (labelEl) {
+            labelEl.textContent = isUsd ? 'السعر (USD)' : 'السعر (ل.س)';
+        }
 
-document.addEventListener('input', handleCurrencyEvent);
-document.addEventListener('change', handleCurrencyEvent);
-document.querySelectorAll('[data-currency-price]').forEach(refreshCurrencyPreview);
+        if (!isUsd) {
+            return;
+        }
+
+        const priceMinor = toMinor(priceInput.value);
+        const rateMinor = toMinor(container.dataset.exchangeRate);
+
+        if (priceMinor === null || priceMinor <= 0n || rateMinor === null || rateMinor <= 0n) {
+            amountEl.textContent = 'أدخل السعر بالدولار لعرض القيمة بالليرة السورية';
+
+            return;
+        }
+
+        const convertedMinor = (priceMinor * rateMinor + 50n) / 100n;
+        amountEl.textContent = `السعر بالليرة السورية: ${formatMinor(convertedMinor)} ل.س`;
+    };
+
+    const handleCurrencyEvent = (event) => {
+        const container = event.target.closest?.('[data-currency-price]');
+
+        if (container) {
+            refreshCurrencyPreview(container);
+        }
+    };
+
+    document.addEventListener('input', handleCurrencyEvent);
+    document.addEventListener('change', handleCurrencyEvent);
+    document.querySelectorAll('[data-currency-price]').forEach(refreshCurrencyPreview);
+}

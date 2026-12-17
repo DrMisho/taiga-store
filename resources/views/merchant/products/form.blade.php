@@ -99,16 +99,29 @@
                                 {{ $isUsd ? 'سيظهر للمشتري تلقائيًا بالليرة السورية.' : 'السعر بالليرة السورية (ل.س).' }}
                             </span>
                         </span>
-                        <span class="relative inline-flex shrink-0 items-center">
+                        <span class="currency-switch">
                             <input type="checkbox" name="is_usd" value="1" role="switch" @checked($isUsd)
-                                   data-currency-switch class="peer sr-only">
-                            <span class="relative inline-block h-6 w-11 rounded-full bg-stone-300 transition-colors peer-checked:bg-brand-600 peer-focus-visible:ring-2 peer-focus-visible:ring-brand-500 peer-focus-visible:ring-offset-2 after:absolute after:top-0.5 after:start-0.5 after:size-5 after:rounded-full after:bg-white after:shadow-xs after:transition-all peer-checked:after:start-[1.375rem]"></span>
+                                   data-currency-switch class="sr-only">
+                            <span class="currency-switch-track" aria-hidden="true">
+                                <span class="currency-switch-thumb"></span>
+                            </span>
                         </span>
                     </label>
 
-                    <x-form.input name="price" label="السعر" :value="$product->price" required ltr inputmode="decimal" data-price-input />
+                    <div>
+                        <label for="price" class="mb-1.5 block text-sm font-medium text-stone-700">
+                            <span data-price-currency-label>{{ $isUsd ? 'السعر (USD)' : 'السعر (ل.س)' }}</span>
+                            <span class="text-red-600" aria-hidden="true">*</span>
+                        </label>
+                        <input type="text" name="price" id="price" value="{{ old('price', $product->price) }}" required inputmode="decimal"
+                               aria-invalid="{{ $errors->has('price') ? 'true' : 'false' }}" data-price-input
+                               class="field-control ltr-text text-start">
+                        @error('price')
+                            <p class="mt-1.5 text-xs font-medium text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
 
-                    <div data-price-preview @class(['rounded-xl border border-brand-200 bg-brand-50/70 px-3.5 py-2.5 text-xs leading-relaxed text-brand-900', 'hidden' => ! $isUsd])>
+                    <div data-price-preview @class(['rounded-xl border border-brand-200 bg-brand-50/70 px-3.5 py-2.5 text-xs leading-relaxed text-brand-900', 'hidden' => ! $isUsd]) @if (! $isUsd) hidden @endif>
                         <span data-price-preview-amount class="font-semibold">
                             @if ($convertedPreview)
                                 السعر بالليرة السورية: {{ $convertedPreview }} ل.س
@@ -149,4 +162,127 @@
             </div>
         </div>
     </form>
+
+    @php($cspNonce = \Illuminate\Support\Facades\Vite::cspNonce())
+    <style @if ($cspNonce) nonce="{{ $cspNonce }}" @endif>
+        .currency-switch { position: relative; display: inline-flex; width: 2.75rem; height: 1.5rem; flex-shrink: 0; align-items: center; cursor: pointer; }
+        .currency-switch-track { position: relative; display: block; width: 2.75rem; height: 1.5rem; border-radius: 9999px; background-color: #d6d3d1; transition: background-color 150ms ease; }
+        .currency-switch-thumb { pointer-events: none; position: absolute; top: 0.125rem; inset-inline-start: 0.125rem; display: block; width: 1.25rem; height: 1.25rem; border-radius: 9999px; background-color: #ffffff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15); transition: inset-inline-start 150ms ease; }
+        .currency-switch input:checked + .currency-switch-track { background-color: #267452; }
+        .currency-switch input:checked + .currency-switch-track .currency-switch-thumb { inset-inline-start: 1.375rem; }
+        .currency-switch input:focus-visible + .currency-switch-track { outline: 2px solid #369168; outline-offset: 2px; }
+        [data-price-preview] { border-radius: 0.75rem; border: 1px solid #bbe0cb; background-color: #f0f9f4; padding: 0.625rem 0.875rem; font-size: 0.75rem; line-height: 1.625; color: #173d2e; }
+        [data-price-preview][hidden], [data-spec-custom-wrap][hidden] { display: none !important; }
+    </style>
+    <script @if ($cspNonce) nonce="{{ $cspNonce }}" @endif>
+        (() => {
+            if (window.__taigaProductFormBound) {
+                return;
+            }
+            window.__taigaProductFormBound = true;
+
+            const syncSpecRow = (select, shouldFocus = false) => {
+                const row = select.closest('[data-repeater-row]');
+                const wrap = row?.querySelector('[data-spec-custom-wrap]');
+                const customInput = row?.querySelector('[data-spec-custom]');
+                const valueInput = row?.querySelector('[data-spec-value]');
+
+                if (!wrap || !customInput) {
+                    return;
+                }
+
+                const isCustom = select.value === '__custom__';
+                wrap.hidden = !isCustom;
+                wrap.classList.toggle('hidden', !isCustom);
+
+                if (isCustom) {
+                    if (shouldFocus) {
+                        customInput.focus();
+                    }
+                } else {
+                    customInput.value = '';
+                    if (shouldFocus && select.value !== '') {
+                        valueInput?.focus();
+                    }
+                }
+            };
+
+            document.addEventListener('change', (event) => {
+                const select = event.target.closest?.('[data-spec-select]');
+                if (select) {
+                    syncSpecRow(select, true);
+                }
+            });
+
+            document.querySelectorAll('[data-spec-select]').forEach((select) => syncSpecRow(select, false));
+
+            const PRICE_PATTERN = /^\d{1,10}(?:\.\d{1,2})?$/;
+            const toMinor = (value) => {
+                const trimmed = String(value ?? '').trim();
+                if (!PRICE_PATTERN.test(trimmed)) {
+                    return null;
+                }
+                const [whole, fraction = ''] = trimmed.split('.');
+                return BigInt(whole) * 100n + BigInt(fraction.padEnd(2, '0'));
+            };
+            const formatMinor = (minor) => {
+                const whole = (minor / 100n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+                const fraction = (minor % 100n).toString().padStart(2, '0');
+                return fraction === '00' ? whole : `${whole}.${fraction}`;
+            };
+
+            const refreshCurrency = (container) => {
+                const toggle = container.querySelector('[data-currency-switch]');
+                const priceInput = container.querySelector('[data-price-input]');
+                const preview = container.querySelector('[data-price-preview]');
+                const amountEl = container.querySelector('[data-price-preview-amount]');
+                const hintEl = container.querySelector('[data-currency-hint]');
+                const labelEl = container.querySelector('[data-price-currency-label]');
+
+                if (!toggle || !priceInput || !preview || !amountEl) {
+                    return;
+                }
+
+                const isUsd = toggle.checked;
+                preview.hidden = !isUsd;
+                preview.classList.toggle('hidden', !isUsd);
+
+                if (hintEl) {
+                    hintEl.textContent = isUsd
+                        ? 'سيظهر للمشتري تلقائيًا بالليرة السورية.'
+                        : 'السعر بالليرة السورية (ل.س).';
+                }
+
+                if (labelEl) {
+                    labelEl.textContent = isUsd ? 'السعر (USD)' : 'السعر (ل.س)';
+                }
+
+                if (!isUsd) {
+                    return;
+                }
+
+                const priceMinor = toMinor(priceInput.value);
+                const rateMinor = toMinor(container.dataset.exchangeRate);
+
+                if (priceMinor === null || priceMinor <= 0n || rateMinor === null || rateMinor <= 0n) {
+                    amountEl.textContent = 'أدخل السعر بالدولار لعرض القيمة بالليرة السورية';
+                    return;
+                }
+
+                const convertedMinor = (priceMinor * rateMinor + 50n) / 100n;
+                amountEl.textContent = `السعر بالليرة السورية: ${formatMinor(convertedMinor)} ل.س`;
+            };
+
+            const onCurrencyEvent = (event) => {
+                const container = event.target.closest?.('[data-currency-price]');
+                if (container) {
+                    refreshCurrency(container);
+                }
+            };
+
+            document.addEventListener('input', onCurrencyEvent);
+            document.addEventListener('change', onCurrencyEvent);
+            document.querySelectorAll('[data-currency-price]').forEach(refreshCurrency);
+        })();
+    </script>
 </x-layouts.portal>

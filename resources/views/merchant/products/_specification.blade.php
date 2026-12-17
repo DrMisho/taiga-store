@@ -25,9 +25,11 @@
                 @endforeach
                 <option value="{{ $customOption }}" @selected($isCustom)>أخرى (كتابة مخصصة)...</option>
             </select>
-            <input type="text" name="specifications[{{ $index }}][custom_name]" value="{{ $isCustom ? $resolvedName : '' }}" maxlength="80"
-                   placeholder="اكتب اسم المواصفة..." aria-label="اسم المواصفة المخصصة" data-spec-custom
-                   @class(['field-control mt-2', 'hidden' => ! $isCustom])>
+            <div data-spec-custom-wrap @class(['mt-2', 'hidden' => ! $isCustom]) @if (! $isCustom) hidden @endif>
+                <input type="text" name="specifications[{{ $index }}][custom_name]" value="{{ $isCustom ? $resolvedName : '' }}" maxlength="80"
+                       placeholder="اكتب اسم المواصفة (مثال: نوع البطارية)" aria-label="اسم المواصفة المخصصة" data-spec-custom
+                       class="field-control">
+            </div>
             @error("specifications.{$index}.name")
                 <p class="mt-1 text-xs font-medium text-red-600">{{ $message }}</p>
             @enderror
