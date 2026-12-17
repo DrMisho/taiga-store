@@ -67,6 +67,40 @@ final class Money
     }
 
     /**
+     * Exact decimal conversion (e.g. USD * exchange rate -> SYP), rounded half-up
+     * to two decimal places without using floating-point arithmetic.
+     */
+    public static function convert(string|int $amount, string|int $rate): string
+    {
+        $amountMinor = self::toMinor($amount);
+        $rateMinor = self::toMinor($rate);
+
+        if ($rateMinor === 0 || $amountMinor === 0) {
+            return '0.00';
+        }
+
+        if ($amountMinor > intdiv(PHP_INT_MAX - 50, $rateMinor)) {
+            throw new InvalidArgumentException("Converted monetary amount overflows [{$amount} * {$rate}].");
+        }
+
+        return self::fromMinor(intdiv($amountMinor * $rateMinor + 50, 100));
+    }
+
+    /**
+     * Whether converting `$amount` by `$rate` produces a positive storable DECIMAL(12,2) price.
+     */
+    public static function canConvertToPrice(string|int $amount, string|int $rate): bool
+    {
+        try {
+            $converted = self::convert($amount, $rate);
+        } catch (InvalidArgumentException) {
+            return false;
+        }
+
+        return self::isValid($converted) && self::isPositive($converted);
+    }
+
+    /**
      * @param  iterable<string|int>  $amounts
      */
     public static function sum(iterable $amounts): string

@@ -4,6 +4,7 @@ namespace Tests\Unit;
 
 use App\Enums\OrderStatus;
 use App\Support\Money;
+use App\Support\ProductSpecifications;
 use App\Support\TaxonomyNormalizer;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -43,6 +44,28 @@ class DomainRulesTest extends TestCase
         $this->assertSame('12,500 SYP', Money::format('12500.00', 'SYP'));
         $this->assertSame('1,250,000.50 SYP', Money::format('1250000.50', 'SYP'));
         $this->assertSame('—', Money::format(null, 'SYP'));
+    }
+
+    public function test_money_converts_currencies_exactly_without_floats(): void
+    {
+        $this->assertSame('1500.00', Money::convert('10', '150'));
+        $this->assertSame('225.75', Money::convert('1.50', '150.50'));
+        $this->assertSame('49.68', Money::convert('0.33', '150.55'));
+        $this->assertSame('49.69', Money::convert('0.33', '150.57'));
+        $this->assertTrue(Money::canConvertToPrice('1000', '150'));
+        $this->assertFalse(Money::canConvertToPrice('999999999', '150'));
+    }
+
+    public function test_product_specifications_cover_major_store_domains(): void
+    {
+        $groups = ProductSpecifications::grouped();
+
+        $this->assertGreaterThanOrEqual(8, count($groups));
+        $this->assertTrue(ProductSpecifications::isPreset('اللون'));
+        $this->assertTrue(ProductSpecifications::isPreset('كرت الشاشة (GPU)'));
+        $this->assertTrue(ProductSpecifications::isPreset('المنصة المتوافقة'));
+        $this->assertTrue(ProductSpecifications::isPreset('حجم الإطارات / العجلات'));
+        $this->assertFalse(ProductSpecifications::isPreset('مواصفة غير موجودة إطلاقًا'));
     }
 
     #[DataProvider('equivalentTaxonomyNames')]

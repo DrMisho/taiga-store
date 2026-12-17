@@ -17,6 +17,8 @@ class Settings
 
     public const CURRENCY = 'currency';
 
+    public const USD_TO_SYP_RATE = 'usd_to_syp_rate';
+
     private const CACHE_KEY = 'settings.all';
 
     /** @var array<string, string|null>|null */
@@ -58,5 +60,20 @@ class Settings
     public function currency(): string
     {
         return (string) $this->get(self::CURRENCY, config('marketplace.currency'));
+    }
+
+    /**
+     * Unified USD -> SYP exchange rate shared across all stores (default 150.00).
+     */
+    public function usdToSypRate(): string
+    {
+        $raw = $this->get(self::USD_TO_SYP_RATE);
+        $candidate = filled($raw) ? (string) $raw : (string) config('marketplace.usd_to_syp_rate', '150.00');
+
+        if (! Money::isValid($candidate) || ! Money::isPositive($candidate)) {
+            return '150.00';
+        }
+
+        return Money::normalize($candidate);
     }
 }

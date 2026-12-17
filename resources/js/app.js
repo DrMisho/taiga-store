@@ -1,8 +1,7 @@
 /*
- | The portals are server-rendered and work without JavaScript. These three
- | small progressive enhancements are all the script there is. Everything is
- | wired through data attributes: the Content-Security-Policy forbids inline
- | handlers.
+ | The portals are server-rendered and work without JavaScript. These small
+ | progressive enhancements are all the script there is. Everything is wired
+ | through data attributes: the Content-Security-Policy forbids inline handlers.
  */
 
 // 1. Ask before a destructive form is submitted: <form data-confirm="...">
@@ -63,5 +62,107 @@ document.addEventListener('click', (event) => {
     // A timestamp keeps the field names unique without renumbering rows.
     const html = repeater.querySelector('template').innerHTML.replaceAll('__INDEX__', `n${Date.now()}`);
     rows.insertAdjacentHTML('beforeend', html);
-    rows.lastElementChild.querySelector('input')?.focus();
+    rows.lastElementChild.querySelector('select, input')?.focus();
 });
+
+// 4. Specification name dropdown with custom fallback:
+//    choosing "__custom__" reveals the text input; choosing a preset jumps to the value input.
+document.addEventListener('change', (event) => {
+    const select = event.target.closest('[data-spec-select]');
+
+    if (!select) {
+        return;
+    }
+
+    const row = select.closest('[data-repeater-row]');
+    const customInput = row?.querySelector('[data-spec-custom]');
+    const valueInput = row?.querySelector('[data-spec-value]');
+
+    if (!customInput) {
+        return;
+    }
+
+    const isCustom = select.value === '__custom__';
+    customInput.classList.toggle('hidden', !isCustom);
+
+    if (isCustom) {
+        customInput.focus();
+    } else {
+        customInput.value = '';
+
+        if (select.value !== '') {
+            valueInput?.focus();
+        }
+    }
+});
+
+// 5. USD/SYP product price switch with exact live SYP conversion preview.
+const PRICE_PATTERN = /^\d{1,10}(?:\.\d{1,2})?$/;
+
+const toMinor = (value) => {
+    const trimmed = String(value ?? '').trim();
+
+    if (!PRICE_PATTERN.test(trimmed)) {
+        return null;
+    }
+
+    const [whole, fraction = ''] = trimmed.split('.');
+
+    return BigInt(whole) * 100n + BigInt(fraction.padEnd(2, '0'));
+};
+
+const formatMinor = (minor) => {
+    const whole = (minor / 100n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    const fraction = (minor % 100n).toString().padStart(2, '0');
+
+    return fraction === '00' ? whole : `${whole}.${fraction}`;
+};
+
+const refreshCurrencyPreview = (container) => {
+    const toggle = container.querySelector('[data-currency-switch]');
+    const priceInput = container.querySelector('[data-price-input]');
+    const preview = container.querySelector('[data-price-preview]');
+    const amountEl = container.querySelector('[data-price-preview-amount]');
+    const hintEl = container.querySelector('[data-currency-hint]');
+
+    if (!toggle || !priceInput || !preview || !amountEl) {
+        return;
+    }
+
+    const isUsd = toggle.checked;
+    preview.classList.toggle('hidden', !isUsd);
+
+    if (hintEl) {
+        hintEl.textContent = isUsd
+            ? 'سيظهر للمشتري تلقائيًا بالليرة السورية.'
+            : 'السعر بالليرة السورية (ل.س).';
+    }
+
+    if (!isUsd) {
+        return;
+    }
+
+    const priceMinor = toMinor(priceInput.value);
+    const rateMinor = toMinor(container.dataset.exchangeRate);
+
+    if (priceMinor === null || priceMinor <= 0n || rateMinor === null || rateMinor <= 0n) {
+        amountEl.textContent = 'أدخل السعر بالدولار لعرض القيمة بالليرة السورية';
+
+        return;
+    }
+
+    const convertedMinor = (priceMinor * rateMinor + 50n) / 100n;
+    amountEl.textContent = `السعر بالليرة السورية: ${formatMinor(convertedMinor)} ل.س`;
+};
+
+const handleCurrencyEvent = (event) => {
+    const container = event.target.closest?.('[data-currency-price]');
+
+    if (container) {
+        refreshCurrencyPreview(container);
+    }
+};
+
+document.addEventListener('input', handleCurrencyEvent);
+document.addEventListener('change', handleCurrencyEvent);
+document.querySelectorAll('[data-currency-price]').forEach(refreshCurrencyPreview);

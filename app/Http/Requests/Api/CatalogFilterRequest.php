@@ -23,7 +23,6 @@ class CatalogFilterRequest extends PaginationRequest
             'tag_id' => ['nullable', 'integer', 'min:1'],
             'governorate_id' => ['nullable', 'integer', 'min:1'],
             'type' => ['nullable', Rule::enum(ProductType::class)],
-            'on_sale' => ['nullable', 'boolean'],
             'sort' => ['nullable', Rule::in(CatalogService::SORTS)],
         ];
     }

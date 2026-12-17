@@ -28,7 +28,7 @@ class CatalogService
      * Product cards for a list. Each filter and each sort order is backed by
      * an index (see the catalogue migration).
      *
-     * @param  array{q?: string|null, category_id?: int|null, tag_id?: int|null, governorate_id?: int|null, store_id?: int|null, type?: string|null, on_sale?: bool|null, sort?: string|null}  $filters
+     * @param  array{q?: string|null, category_id?: int|null, tag_id?: int|null, governorate_id?: int|null, store_id?: int|null, type?: string|null, sort?: string|null}  $filters
      * @return Builder<Product>
      */
     public function products(array $filters = []): Builder
@@ -42,7 +42,6 @@ class CatalogService
             ->when($filters['store_id'] ?? null, fn (Builder $query, $id) => $query->where('products.store_id', $id))
             ->when($filters['category_id'] ?? null, fn (Builder $query, $id) => $query->where('products.category_id', $id))
             ->when($filters['type'] ?? null, fn (Builder $query, $type) => $query->where('products.type', $type))
-            ->when($filters['on_sale'] ?? false, fn (Builder $query) => $query->whereNotNull('products.sale_price'))
             ->when($filters['governorate_id'] ?? null, fn (Builder $query, $id) => $query->where('stores.governorate_id', $id))
             // Semi-join on the (tag_id, product_id) index; the tags table is not touched.
             ->when($filters['tag_id'] ?? null, fn (Builder $query, $id) => $query->whereIn(

@@ -40,9 +40,9 @@
                 <td>{{ $product->category->name }}</td>
                 <td><x-badge :status="$product->type" /></td>
                 <td>
-                    @if ($product->isOnSale())
-                        <span class="block font-semibold text-stone-900"><x-money :amount="$product->sale_price" /></span>
-                        <span class="block text-xs text-stone-400 line-through"><x-money :amount="$product->price" /></span>
+                    @if ($product->isUsd())
+                        <span class="block font-semibold text-stone-900"><x-money :amount="$product->price" :currency="$product->currency->value" /></span>
+                        <span class="block text-xs text-stone-500">≈ <x-money :amount="$product->effective_price" /></span>
                     @else
                         <span class="font-semibold text-stone-900"><x-money :amount="$product->price" /></span>
                     @endif

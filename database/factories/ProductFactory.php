@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\ProductCurrency;
 use App\Enums\ProductStatus;
 use App\Enums\ProductType;
 use App\Models\Category;
@@ -33,15 +34,20 @@ class ProductFactory extends Factory
             'short_description' => fake()->sentence(8),
             'description' => fake()->paragraph(),
             'price' => fake()->numberBetween(10, 900).'000.00',
-            'sale_price' => null,
+            'currency' => ProductCurrency::Syp,
             'main_image_path' => 'placeholders/product.png',
             'status' => ProductStatus::Active,
         ];
     }
 
-    public function priced(string $price, ?string $salePrice = null): static
+    public function priced(string $price, ProductCurrency $currency = ProductCurrency::Syp): static
     {
-        return $this->state(['price' => $price, 'sale_price' => $salePrice]);
+        return $this->state(['price' => $price, 'currency' => $currency]);
+    }
+
+    public function usd(string $price = '100.00'): static
+    {
+        return $this->priced($price, ProductCurrency::Usd);
     }
 
     public function digital(): static

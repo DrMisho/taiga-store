@@ -2,11 +2,14 @@
 
 namespace Tests\Feature\Web;
 
+use App\Enums\ProductCurrency;
 use App\Enums\ProductStatus;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\PromotionBanner;
 use App\Models\Tag;
+use App\Services\ExchangeRateService;
+use App\Support\ProductSpecifications;
 use Database\Factories\PlaceholderImage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -27,12 +30,13 @@ class MerchantCatalogTest extends TestCase
         $this->get('/merchant/products/create')->assertOk();
 
         $this->post('/merchant/products', $this->productForm([
-            'sale_price' => '120000.50',
+            'price' => '120000.50',
             'sku' => 'SHOE-001',
             'tags' => 'رياضة، جديد , ريـاضة',
             'specifications' => [
-                ['name' => 'اللون', 'value' => 'أسود'],
-                ['name' => '', 'value' => ''],
+                ['preset' => 'اللون', 'custom_name' => '', 'value' => 'أسود'],
+                ['preset' => ProductSpecifications::CUSTOM_OPTION, 'custom_name' => 'ملاحظة خاصة', 'value' => 'إصدار محدود'],
+                ['preset' => '', 'custom_name' => '', 'value' => ''],
             ],
             'gallery' => [PlaceholderImage::upload('a.png'), PlaceholderImage::upload('b.png')],
             // The store is never taken from the form.
@@ -42,9 +46,13 @@ class MerchantCatalogTest extends TestCase
         $product = Product::query()->with(['tags', 'images'])->sole();
 
         $this->assertSame($store->id, $product->store_id);
-        $this->assertSame('150000.00', $product->price);
-        $this->assertSame('120000.50', $product->sale_price);
-        $this->assertSame([['name' => 'اللون', 'value' => 'أسود']], $product->specifications);
+        $this->assertSame('120000.50', $product->price);
+        $this->assertSame(ProductCurrency::Syp, $product->currency);
+        $this->assertSame('120000.50', $product->effective_price);
+        $this->assertSame([
+            ['name' => 'اللون', 'value' => 'أسود'],
+            ['name' => 'ملاحظة خاصة', 'value' => 'إصدار محدود'],
+        ], $product->specifications);
         $this->assertCount(2, $product->images);
         Storage::disk('public')->assertExists($product->main_image_path);
         $this->assertStringStartsWith("stores/{$store->id}/products/", $product->main_image_path);
@@ -56,7 +64,56 @@ class MerchantCatalogTest extends TestCase
 
         $this->get('/merchant/products')->assertOk()->assertSee($product->title);
         $this->get('/merchant/products?q=SHOE')->assertOk()->assertSee($product->title);
-        $this->getJson("/api/v1/products/{$product->id}")->assertOk()->assertJsonPath('data.sale_price', '120000.50');
+        $this->getJson("/api/v1/products/{$product->id}")
+            ->assertOk()
+            ->assertJsonPath('data.price', '120000.50')
+            ->assertJsonPath('data.effective_price', '120000.50')
+            ->assertJsonPath('data.currency', 'SYP')
+            ->assertJsonMissingPath('data.sale_price');
+    }
+
+    public function test_a_merchant_can_price_a_product_in_usd_and_buyers_see_the_converted_syp_price(): void
+    {
+        $this->actingAsMerchant();
+
+        $this->get('/merchant/products/create')
+            ->assertOk()
+            ->assertSee('السعر بالدولار الأمريكي (USD)')
+            ->assertSee('سعر الصرف اليوم: 1$ = 150 ل.س');
+
+        $this->post('/merchant/products', $this->productForm([
+            'price' => '100.50',
+            'is_usd' => '1',
+        ]))->assertRedirect(route('merchant.products.index'))->assertSessionHas('success');
+
+        $product = Product::query()->sole();
+
+        $this->assertSame('100.50', $product->price);
+        $this->assertSame(ProductCurrency::Usd, $product->currency);
+        $this->assertSame('15075.00', $product->effective_price);
+
+        // Merchant list and edit form show USD alongside the SYP conversion preview.
+        $this->get('/merchant/products')->assertOk()->assertSee('100.50 USD')->assertSee('15,075 SYP');
+        $this->get("/merchant/products/{$product->id}/edit")
+            ->assertOk()
+            ->assertSee('السعر بالليرة السورية: 15,075 ل.س')
+            ->assertSee('سعر الصرف اليوم: 1$ = 150 ل.س');
+
+        // Buyers always receive the SYP price.
+        $this->getJson("/api/v1/products/{$product->id}")
+            ->assertOk()
+            ->assertJsonPath('data.price', '15075.00')
+            ->assertJsonPath('data.effective_price', '15075.00')
+            ->assertJsonPath('data.currency', 'SYP');
+
+        // Updating the unified rate (e.g. via cronjob) updates buyer prices and stored SYP column.
+        app(ExchangeRateService::class)->updateUsdToSypRate('200');
+
+        $this->assertSame('20100.00', $product->refresh()->getRawOriginal('effective_price'));
+        $this->getJson("/api/v1/products/{$product->id}")
+            ->assertOk()
+            ->assertJsonPath('data.price', '20100.00')
+            ->assertJsonPath('data.effective_price', '20100.00');
     }
 
     /** PROD-002 */
@@ -121,9 +178,12 @@ class MerchantCatalogTest extends TestCase
         $store = $this->actingAsMerchant();
         $inactiveCategory = Category::factory()->inactive()->create();
 
-        $this->post('/merchant/products', $this->productForm(['sale_price' => '150000']))->assertSessionHasErrors('sale_price');
+        $this->post('/merchant/products', $this->productForm(['currency' => 'EUR']))->assertSessionHasErrors('currency');
+        $this->post('/merchant/products', $this->productForm(['price' => '999999999', 'is_usd' => '1']))->assertSessionHasErrors('price');
         $this->post('/merchant/products', $this->productForm(['price' => '0']))->assertSessionHasErrors('price');
         $this->post('/merchant/products', $this->productForm(['price' => '12.345']))->assertSessionHasErrors('price');
+        $this->post('/merchant/products', $this->productForm(['specifications' => [['preset' => ProductSpecifications::CUSTOM_OPTION, 'custom_name' => '', 'value' => 'قيمة بدون اسم']]]))
+            ->assertSessionHasErrors('specifications.0.name');
         $this->post('/merchant/products', $this->productForm(['category_id' => $inactiveCategory->id]))->assertSessionHasErrors('category_id');
         $this->post('/merchant/products', $this->productForm(['main_image' => null]))->assertSessionHasErrors('main_image');
         $this->post('/merchant/products', $this->productForm(['type' => 'service']))->assertSessionHasErrors('type');

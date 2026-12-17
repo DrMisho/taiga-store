@@ -16,6 +16,9 @@ return [
 
     'currency' => env('MARKETPLACE_CURRENCY', 'SYP'),
 
+    // Unified default USD -> SYP exchange rate (overridable in `settings` by a cronjob).
+    'usd_to_syp_rate' => env('MARKETPLACE_USD_TO_SYP_RATE', '150.00'),
+
     'display_timezone' => env('MARKETPLACE_DISPLAY_TIMEZONE', 'Asia/Damascus'),
 
     /*

@@ -23,6 +23,7 @@ class SettingController extends Controller
             'supportPhone' => $settings->supportPhone(),
             'marketplaceName' => $settings->marketplaceName(),
             'currency' => $settings->currency(),
+            'usdToSypRate' => $settings->usdToSypRate(),
         ]);
     }
 

@@ -60,6 +60,7 @@ class PlatformSeeder extends Seeder
             Settings::SUPPORT_PHONE => config('marketplace.support_phone'),
             Settings::MARKETPLACE_NAME => config('marketplace.name'),
             Settings::CURRENCY => config('marketplace.currency'),
+            Settings::USD_TO_SYP_RATE => Money::normalize((string) config('marketplace.usd_to_syp_rate', '150.00')),
         ] as $key => $value) {
             Setting::query()->firstOrCreate(['key' => $key], ['value' => $value]);
         }

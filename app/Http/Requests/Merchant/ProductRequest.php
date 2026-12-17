@@ -2,11 +2,14 @@
 
 namespace App\Http\Requests\Merchant;
 
+use App\Enums\ProductCurrency;
 use App\Enums\ProductStatus;
 use App\Enums\ProductType;
 use App\Http\Requests\Concerns\ImageRules;
 use App\Rules\MoneyAmount;
+use App\Services\ExchangeRateService;
 use App\Support\Money;
+use App\Support\ProductSpecifications;
 use App\Support\TaxonomyNormalizer;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -21,14 +24,30 @@ class ProductRequest extends FormRequest
     use ImageRules;
 
     /**
-     * Blank specification rows are dropped and tag names are split, so the
-     * limits apply to what the merchant actually entered.
+     * Blank specification rows are dropped, dropdown/custom spec names are
+     * resolved, currency switch is normalised, and tag names are split, so
+     * the limits apply to what the merchant actually entered.
      */
     protected function prepareForValidation(): void
     {
         $specifications = collect($this->input('specifications', []))
-            ->filter(fn (mixed $row): bool => is_array($row) && (filled($row['name'] ?? null) || filled($row['value'] ?? null)))
-            ->map(fn (array $row): array => ['name' => $row['name'] ?? null, 'value' => $row['value'] ?? null])
+            ->filter(fn (mixed $row): bool => is_array($row))
+            ->map(function (array $row): array {
+                $preset = isset($row['preset']) ? trim((string) $row['preset']) : null;
+                $customName = isset($row['custom_name']) ? trim((string) $row['custom_name']) : '';
+                $name = $preset !== null
+                    ? ($preset === ProductSpecifications::CUSTOM_OPTION ? $customName : $preset)
+                    : trim((string) ($row['name'] ?? ''));
+                $value = isset($row['value']) ? trim((string) $row['value']) : '';
+
+                return [
+                    'preset' => $preset,
+                    'custom_name' => $customName,
+                    'name' => $name,
+                    'value' => $value,
+                ];
+            })
+            ->filter(fn (array $row): bool => $row['name'] !== '' || $row['value'] !== '')
             ->values()
             ->all();
 
@@ -39,10 +58,14 @@ class ProductRequest extends FormRequest
             ->values()
             ->all();
 
+        $currency = filled($this->input('currency'))
+            ? strtoupper(trim((string) $this->input('currency')))
+            : ($this->boolean('is_usd') ? ProductCurrency::Usd->value : ProductCurrency::Syp->value);
+
         $this->merge([
             'specifications' => $specifications,
             'tag_names' => $tags,
-            'sale_price' => filled($this->input('sale_price')) ? $this->input('sale_price') : null,
+            'currency' => $currency,
             'sku' => filled($this->input('sku')) ? trim((string) $this->input('sku')) : null,
         ]);
     }
@@ -63,7 +86,7 @@ class ProductRequest extends FormRequest
             'short_description' => ['required', 'string', 'max:500'],
             'description' => ['required', 'string', 'max:10000'],
             'price' => ['required', new MoneyAmount],
-            'sale_price' => ['nullable', new MoneyAmount],
+            'currency' => ['required', Rule::enum(ProductCurrency::class)],
 
             // A product always has exactly one main image: required when creating.
             'main_image' => $this->imageRules(required: $this->isMethod('POST')),
@@ -82,22 +105,23 @@ class ProductRequest extends FormRequest
     }
 
     /**
-     * BR-025: a sale price must be lower than the regular price.
+     * Ensure USD prices convert cleanly to a storable SYP DECIMAL(12,2) amount.
      *
      * @return list<callable>
      */
     public function after(): array
     {
         return [function (Validator $validator): void {
-            $price = $this->input('price');
-            $salePrice = $this->input('sale_price');
-
-            if ($validator->errors()->hasAny(['price', 'sale_price']) || $salePrice === null) {
+            if ($validator->errors()->hasAny(['price', 'currency'])) {
                 return;
             }
 
-            if (Money::toMinor($salePrice) >= Money::toMinor($price)) {
-                $validator->errors()->add('sale_price', 'سعر العرض يجب أن يكون أقل من السعر الأساسي.');
+            if ($this->input('currency') === ProductCurrency::Usd->value) {
+                $rate = app(ExchangeRateService::class)->usdToSypRate();
+
+                if (! Money::canConvertToPrice($this->input('price'), $rate)) {
+                    $validator->errors()->add('price', 'السعر بعد التحويل إلى الليرة السورية يتجاوز الحد الأقصى المسموح به.');
+                }
             }
         }];
     }
@@ -111,12 +135,17 @@ class ProductRequest extends FormRequest
     {
         $data = $this->safe()->only([
             'title', 'sku', 'type', 'status', 'category_id', 'short_description', 'description',
-            'price', 'sale_price', 'specifications',
+            'price', 'currency', 'specifications',
         ]);
 
         $data['price'] = Money::normalize($data['price']);
-        $data['sale_price'] = $data['sale_price'] === null ? null : Money::normalize($data['sale_price']);
-        $data['specifications'] = $data['specifications'] === [] ? null : $data['specifications'];
+        $data['currency'] = ProductCurrency::from($data['currency']);
+        $data['specifications'] = $data['specifications'] === []
+            ? null
+            : array_map(
+                fn (array $row): array => ['name' => $row['name'], 'value' => $row['value']],
+                $data['specifications'],
+            );
 
         return $data;
     }

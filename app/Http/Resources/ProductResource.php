@@ -27,9 +27,8 @@ class ProductResource extends JsonResource
             'type' => $this->type,
             'short_description' => $this->short_description,
             'description' => $this->whenHas('description'),
-            // Prices are strings by contract; never floats.
-            'price' => $this->price,
-            'sale_price' => $this->sale_price,
+            // Prices are strings by contract and always exposed to buyers in SYP.
+            'price' => $this->effective_price,
             'effective_price' => $this->effective_price,
             'currency' => app(Settings::class)->currency(),
             'main_image_url' => $this->main_image_url,

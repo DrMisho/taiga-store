@@ -14,6 +14,7 @@
             <dl class="divide-y divide-stone-100">
                 <x-detail label="اسم المنصة">{{ $marketplaceName }}</x-detail>
                 <x-detail label="العملة" ltr>{{ $currency }}</x-detail>
+                <x-detail label="سعر صرف الدولار" ltr>1 USD = {{ \App\Support\Money::format($usdToSypRate, $currency) }}</x-detail>
                 <x-detail label="المنطقة الزمنية للعرض" ltr>{{ config('marketplace.display_timezone') }}</x-detail>
                 <x-detail label="حد البانرات الفعّالة لكل متجر">{{ config('marketplace.limits.active_banners_per_store') }}</x-detail>
             </dl>

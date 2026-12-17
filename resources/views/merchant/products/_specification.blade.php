@@ -1,16 +1,40 @@
-{{-- One "name / value" row of the specifications repeater. --}}
+{{-- One "preset dropdown (with custom fallback) / value" row of the specifications repeater. --}}
+@php
+    $customOption = \App\Support\ProductSpecifications::CUSTOM_OPTION;
+    $groups = $specificationGroups ?? \App\Support\ProductSpecifications::grouped();
+    $preset = isset($row['preset']) ? (string) $row['preset'] : null;
+    $customName = isset($row['custom_name']) ? (string) $row['custom_name'] : '';
+    $resolvedName = $preset !== null
+        ? ($preset === $customOption ? $customName : $preset)
+        : (string) ($row['name'] ?? '');
+    $isCustom = $preset === $customOption
+        || ($preset === null && $resolvedName !== '' && ! \App\Support\ProductSpecifications::isPreset($resolvedName));
+@endphp
+
 <div data-repeater-row class="flex items-start gap-2">
     <div class="grid flex-1 gap-2 sm:grid-cols-2">
         <div>
-            <input type="text" name="specifications[{{ $index }}][name]" value="{{ $row['name'] ?? '' }}" maxlength="80"
-                   placeholder="الخاصية" aria-label="اسم الخاصية" class="field-control">
+            <select name="specifications[{{ $index }}][preset]" data-spec-select aria-label="اختر اسم المواصفة" class="field-control">
+                <option value="">اختر المواصفة...</option>
+                @foreach ($groups as $groupLabel => $options)
+                    <optgroup label="{{ $groupLabel }}">
+                        @foreach ($options as $option)
+                            <option value="{{ $option }}" @selected(! $isCustom && $resolvedName === $option)>{{ $option }}</option>
+                        @endforeach
+                    </optgroup>
+                @endforeach
+                <option value="{{ $customOption }}" @selected($isCustom)>أخرى (كتابة مخصصة)...</option>
+            </select>
+            <input type="text" name="specifications[{{ $index }}][custom_name]" value="{{ $isCustom ? $resolvedName : '' }}" maxlength="80"
+                   placeholder="اكتب اسم المواصفة..." aria-label="اسم المواصفة المخصصة" data-spec-custom
+                   @class(['field-control mt-2', 'hidden' => ! $isCustom])>
             @error("specifications.{$index}.name")
                 <p class="mt-1 text-xs font-medium text-red-600">{{ $message }}</p>
             @enderror
         </div>
         <div>
             <input type="text" name="specifications[{{ $index }}][value]" value="{{ $row['value'] ?? '' }}" maxlength="255"
-                   placeholder="القيمة" aria-label="قيمة الخاصية" class="field-control">
+                   placeholder="القيمة" aria-label="قيمة الخاصية" data-spec-value class="field-control">
             @error("specifications.{$index}.value")
                 <p class="mt-1 text-xs font-medium text-red-600">{{ $message }}</p>
             @enderror

@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Enums\OrderStatus;
+use App\Enums\ProductCurrency;
 use App\Enums\ProductStatus;
 use App\Enums\ProductType;
 use App\Enums\TicketType;
@@ -47,18 +48,18 @@ class DemoSeeder extends Seeder
 
     private const ADMIN_EMAIL = 'admin@taiga.test';
 
-    /** Each product: [title, price, sale price, type, tags]. */
+    /** Each product: [title, price, currency, type, tags]. */
     private const STORES = [
         [
             'name' => 'الياسمين للإلكترونيات', 'governorate' => 'Damascus', 'city' => 'دمشق', 'color' => [15, 118, 110],
             'category' => 'إلكترونيات',
             'description' => 'هواتف وإكسسوارات وأجهزة ذكية بضمان حقيقي.',
             'products' => [
-                ['سماعات لاسلكية عازلة للضجيج', '450000', '399000', ProductType::Physical, ['سماعات', 'بلوتوث']],
-                ['شاحن سريع 65 واط', '120000', null, ProductType::Physical, ['شواحن']],
-                ['ساعة ذكية رياضية', '680000', '599000', ProductType::Physical, ['ساعات', 'رياضة']],
-                ['حافظة هاتف جلدية', '45000', null, ProductType::Physical, ['إكسسوارات']],
-                ['مكبر صوت محمول', '310000', null, ProductType::Physical, ['بلوتوث']],
+                ['سماعات لاسلكية عازلة للضجيج', '45', ProductCurrency::Usd, ProductType::Physical, ['سماعات', 'بلوتوث']],
+                ['شاحن سريع 65 واط', '120000', ProductCurrency::Syp, ProductType::Physical, ['شواحن']],
+                ['ساعة ذكية رياضية', '85', ProductCurrency::Usd, ProductType::Physical, ['ساعات', 'رياضة']],
+                ['حافظة هاتف جلدية', '45000', ProductCurrency::Syp, ProductType::Physical, ['إكسسوارات']],
+                ['مكبر صوت محمول', '310000', ProductCurrency::Syp, ProductType::Physical, ['بلوتوث']],
             ],
         ],
         [
@@ -66,10 +67,10 @@ class DemoSeeder extends Seeder
             'category' => 'ملابس وأزياء',
             'description' => 'أزياء رجالية ونسائية بأقمشة محلية فاخرة.',
             'products' => [
-                ['قميص قطني كلاسيكي', '95000', '79000', ProductType::Physical, ['قطن', 'رجالي']],
-                ['عباءة مطرزة يدوياً', '520000', null, ProductType::Physical, ['نسائي', 'تطريز']],
-                ['وشاح حرير دمشقي', '210000', null, ProductType::Physical, ['حرير', 'نسائي']],
-                ['حذاء جلد طبيعي', '340000', '289000', ProductType::Physical, ['جلد', 'رجالي']],
+                ['قميص قطني كلاسيكي', '79000', ProductCurrency::Syp, ProductType::Physical, ['قطن', 'رجالي']],
+                ['عباءة مطرزة يدوياً', '520000', ProductCurrency::Syp, ProductType::Physical, ['نسائي', 'تطريز']],
+                ['وشاح حرير دمشقي', '210000', ProductCurrency::Syp, ProductType::Physical, ['حرير', 'نسائي']],
+                ['حذاء جلد طبيعي', '289000', ProductCurrency::Syp, ProductType::Physical, ['جلد', 'رجالي']],
             ],
         ],
         [
@@ -77,9 +78,9 @@ class DemoSeeder extends Seeder
             'category' => 'منتجات رقمية',
             'description' => 'كتب ودورات وقوالب رقمية جاهزة للاستخدام.',
             'products' => [
-                ['دورة تصميم الواجهات', '250000', '175000', ProductType::Digital, ['دورات', 'تصميم']],
-                ['قوالب سيرة ذاتية احترافية', '35000', null, ProductType::Digital, ['قوالب']],
-                ['كتاب أساسيات البرمجة', '60000', null, ProductType::Digital, ['كتب', 'برمجة']],
+                ['دورة تصميم الواجهات', '175000', ProductCurrency::Syp, ProductType::Digital, ['دورات', 'تصميم']],
+                ['قوالب سيرة ذاتية احترافية', '35000', ProductCurrency::Syp, ProductType::Digital, ['قوالب']],
+                ['كتاب أساسيات البرمجة', '60000', ProductCurrency::Syp, ProductType::Digital, ['كتب', 'برمجة']],
             ],
         ],
     ];
@@ -171,7 +172,7 @@ class DemoSeeder extends Seeder
         }
         $category = Category::query()->where('name', $definition['category'])->firstOrFail();
 
-        foreach ($definition['products'] as $position => [$title, $price, $salePrice, $type, $tags]) {
+        foreach ($definition['products'] as $position => [$title, $price, $currency, $type, $tags]) {
             $product = $this->products->create($store, [
                 'category_id' => $category->getKey(),
                 'title' => $title,
@@ -180,7 +181,7 @@ class DemoSeeder extends Seeder
                 'short_description' => "{$title} من {$definition['name']}، جودة مضمونة وسعر مناسب.",
                 'description' => "وصف تفصيلي لمنتج «{$title}». هذه بيانات تجريبية لعرض شكل صفحة المنتج في التطبيق ولوحة التاجر.",
                 'price' => $price,
-                'sale_price' => $salePrice,
+                'currency' => $currency,
                 'specifications' => [['name' => 'بلد المنشأ', 'value' => 'سوريا'], ['name' => 'الضمان', 'value' => 'سنة واحدة']],
                 'tags' => $this->taxonomies->resolveTags($tags, $merchant),
             ], $this->image("product-{$position}.png", 800, 800, $definition['color'], $position));

@@ -3,10 +3,12 @@
 namespace Tests\Feature\Api;
 
 use App\Enums\OrderStatus;
+use App\Enums\ProductCurrency;
 use App\Models\CartItem;
 use App\Models\CheckoutGroup;
 use App\Models\Store;
 use App\Models\StoreOrder;
+use App\Services\ExchangeRateService;
 use App\Services\OrderTransitionService;
 use App\Services\StoreService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -32,7 +34,7 @@ class CheckoutApiTest extends TestCase
         $x = [
             $this->productIn($storeX, ['price' => '1000.00']),
             $this->productIn($storeX, ['price' => '2500.50']),
-            $this->productIn($storeX, ['price' => '9000.00', 'sale_price' => '4000.00']),
+            $this->productIn($storeX, ['price' => '4000.00']),
         ];
         $y = [
             $this->productIn($storeY, ['price' => '300.00']),
@@ -75,7 +77,7 @@ class CheckoutApiTest extends TestCase
         $this->assertSame('اتصل قبل الشحن', $orderX->buyer_note);
         $this->assertSame(OrderStatus::Pending, $orderX->status);
 
-        // Snapshots: the sale price that was effective, and quantity x unit price.
+        // Snapshots: the authoritative SYP unit price, and quantity x unit price.
         $this->assertDatabaseHas('order_items', ['store_order_id' => $orderX->id, 'product_id' => $x[0]->id, 'quantity' => 2, 'unit_price' => '1000.00', 'line_total' => '2000.00', 'product_title_snapshot' => $x[0]->title]);
         $this->assertDatabaseHas('order_items', ['store_order_id' => $orderX->id, 'product_id' => $x[2]->id, 'unit_price' => '4000.00', 'line_total' => '4000.00']);
 
@@ -317,5 +319,31 @@ class CheckoutApiTest extends TestCase
             ->assertJsonPath('data.items.0.line_total', '200.00')
             ->assertJsonPath('data.history.0.to_status', 'pending')
             ->assertJsonPath('data.code', sprintf('SO-%06d', $order->id));
+    }
+
+    public function test_usd_products_checkout_in_syp_and_detect_exchange_rate_changes(): void
+    {
+        $this->actingAsBuyer();
+        $product = $this->productIn($this->merchantStore(), [
+            'price' => '10.00',
+            'currency' => ProductCurrency::Usd,
+        ]);
+
+        // At default 150 SYP/USD rate, $10.00 = 1500.00 SYP.
+        $this->postCheckout([$product->id => 2], [
+            'expected_prices' => [['product_id' => $product->id, 'unit_price' => '1500.00']],
+        ])->assertCreated()
+            ->assertJsonPath('data.currency', 'SYP')
+            ->assertJsonPath('data.total_amount', '3000.00')
+            ->assertJsonPath('data.store_orders.0.items.0.unit_price', '1500.00');
+
+        // After a cronjob updates the exchange rate to 180 SYP/USD, stale SYP price is rejected.
+        app(ExchangeRateService::class)->updateUsdToSypRate('180');
+
+        $this->postCheckout([$product->id => 1], [
+            'expected_prices' => [['product_id' => $product->id, 'unit_price' => '1500.00']],
+        ])->assertStatus(409)
+            ->assertJsonPath('code', 'PRICE_CHANGED')
+            ->assertJsonPath('errors.changes.0.current_price', '1800.00');
     }
 }

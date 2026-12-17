@@ -2,9 +2,11 @@
 
 namespace App\Models;
 
+use App\Enums\ProductCurrency;
 use App\Enums\ProductStatus;
 use App\Enums\ProductType;
 use App\Models\Concerns\Searchable;
+use App\Services\ExchangeRateService;
 use App\Support\MediaStorage;
 use Database\Factories\ProductFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -21,12 +23,13 @@ use Illuminate\Database\Query\JoinClause;
 
 /**
  * `store_id`, `slug` and `main_image_path` are assigned by ProductService and
- * can never come from a request payload. `effective_price` is a generated
- * database column and is never written.
+ * can never come from a request payload. `effective_price` stores the SYP
+ * price for index-backed sorting and is kept in sync on save and whenever
+ * the unified exchange rate changes.
  */
 #[Fillable([
     'category_id', 'title', 'sku', 'type', 'short_description', 'description',
-    'price', 'sale_price', 'status', 'specifications',
+    'price', 'currency', 'status', 'specifications',
 ])]
 class Product extends Model
 {
@@ -45,11 +48,22 @@ class Product extends Model
      */
     public const SUMMARY_COLUMNS = [
         'id', 'store_id', 'category_id', 'title', 'type', 'short_description',
-        'price', 'sale_price', 'main_image_path', 'status', 'created_at', 'deleted_at',
+        'price', 'currency', 'effective_price', 'main_image_path', 'status', 'created_at', 'deleted_at',
     ];
 
     /** InnoDB ignores full-text tokens shorter than innodb_ft_min_token_size. */
     private const FULLTEXT_MIN_TOKEN_LENGTH = 3;
+
+    protected static function booted(): void
+    {
+        static::saving(function (Product $product): void {
+            $product->currency ??= ProductCurrency::Syp;
+            $product->attributes['effective_price'] = app(ExchangeRateService::class)->toSyp(
+                $product->price,
+                $product->currency,
+            );
+        });
+    }
 
     /**
      * @return array<string, string>
@@ -59,8 +73,9 @@ class Product extends Model
         return [
             'type' => ProductType::class,
             'status' => ProductStatus::class,
+            'currency' => ProductCurrency::class,
             'price' => 'decimal:2',
-            'sale_price' => 'decimal:2',
+            'effective_price' => 'decimal:2',
             'specifications' => 'array',
         ];
     }
@@ -145,20 +160,24 @@ class Product extends Model
         return $this->unavailabilityReason() === null;
     }
 
-    public function isOnSale(): bool
+    public function isUsd(): bool
     {
-        return $this->sale_price !== null;
+        return ($this->currency ?? ProductCurrency::Syp) === ProductCurrency::Usd;
     }
 
     /**
-     * The authoritative unit price (BR-025). Computed from the source columns
-     * so it is correct on freshly created, not yet reloaded models too.
+     * The authoritative buyer-facing unit price in SYP. Computed live from the
+     * product's price, currency and the unified exchange rate so buyers always
+     * receive the up-to-date SYP price.
      *
      * @return Attribute<string, never>
      */
     protected function effectivePrice(): Attribute
     {
-        return Attribute::get(fn (): string => $this->sale_price ?? $this->price);
+        return Attribute::get(fn (): string => app(ExchangeRateService::class)->toSyp(
+            $this->price,
+            $this->currency ?? ProductCurrency::Syp,
+        ));
     }
 
     /**

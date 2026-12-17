@@ -8,8 +8,11 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Merchant\ProductRequest;
 use App\Models\Category;
 use App\Models\Product;
+use App\Services\ExchangeRateService;
 use App\Services\ProductService;
 use App\Services\TaxonomyService;
+use App\Support\ProductSpecifications;
+use App\Support\Settings;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,6 +28,8 @@ class ProductController extends Controller
     public function __construct(
         private readonly ProductService $products,
         private readonly TaxonomyService $taxonomies,
+        private readonly ExchangeRateService $exchangeRates,
+        private readonly Settings $settings,
     ) {}
 
     public function index(Request $request): View
@@ -106,6 +111,9 @@ class ProductController extends Controller
         return view('merchant.products.form', [
             'product' => $product,
             'categories' => $this->categories($product->category_id),
+            'exchangeRate' => $this->exchangeRates->usdToSypRate(),
+            'platformCurrency' => $this->settings->currency(),
+            'specificationGroups' => ProductSpecifications::grouped(),
         ]);
     }
 

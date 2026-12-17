@@ -5,6 +5,15 @@
     // After a failed submit show what was typed; otherwise what is stored.
     $specifications = old('specifications', $product->specifications ?? []);
     $tags = old('tags', $editing ? $product->tags->pluck('name')->implode('، ') : '');
+
+    $isUsd = old('currency') !== null
+        ? old('currency') === \App\Enums\ProductCurrency::Usd->value
+        : (old('is_usd') !== null ? filter_var(old('is_usd'), FILTER_VALIDATE_BOOL) : $product->isUsd());
+    $priceValue = old('price', $product->price);
+    $convertedPreview = $isUsd && \App\Support\Money::isValid($priceValue) && \App\Support\Money::isPositive($priceValue)
+        ? \App\Support\Money::format(\App\Support\Money::convert($priceValue, $exchangeRate))
+        : null;
+    $formattedRate = \App\Support\Money::format($exchangeRate);
 @endphp
 
 <x-layouts.portal :title="$editing ? 'تعديل المنتج' : 'منتج جديد'" :subtitle="$editing ? $product->title : null" :back="route('merchant.products.index')">
@@ -23,15 +32,15 @@
                 </div>
             </x-card>
 
-            <x-card title="المواصفات" :description="'أزواج «الخاصية / القيمة» مثل: اللون / أزرق. حتى '.$limits['product_specifications'].' مواصفة.'">
+            <x-card title="المواصفات" :description="'اختر اسم المواصفة من القائمة وأدخل القيمة فقط، أو اختر «أخرى» لكتابة مواصفة مخصصة. حتى '.$limits['product_specifications'].' مواصفة.'">
                 <div data-repeater data-max="{{ $limits['product_specifications'] }}" class="space-y-3">
                     <template>
-                        @include('merchant.products._specification', ['index' => '__INDEX__', 'row' => []])
+                        @include('merchant.products._specification', ['index' => '__INDEX__', 'row' => [], 'specificationGroups' => $specificationGroups])
                     </template>
 
                     <div data-repeater-rows class="space-y-3">
                         @foreach ($specifications as $index => $row)
-                            @include('merchant.products._specification', ['index' => $index, 'row' => $row])
+                            @include('merchant.products._specification', ['index' => $index, 'row' => $row, 'specificationGroups' => $specificationGroups])
                         @endforeach
                     </div>
 
@@ -81,10 +90,34 @@
             </x-card>
 
             <x-card title="السعر">
-                <div class="space-y-5">
-                    <x-form.input name="price" label="السعر الأساسي" :value="$product->price" required ltr inputmode="decimal" />
-                    <x-form.input name="sale_price" label="سعر العرض" :value="$product->sale_price" ltr inputmode="decimal"
-                                  hint="اختياري، ويجب أن يكون أقل من السعر الأساسي." />
+                <div class="space-y-4" data-currency-price data-exchange-rate="{{ $exchangeRate }}" data-rate-formatted="{{ $formattedRate }}">
+                    <input type="hidden" name="is_usd" value="0">
+                    <label class="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-stone-200 bg-stone-50/70 px-3.5 py-2.5">
+                        <span>
+                            <span class="block text-sm font-medium text-stone-800">السعر بالدولار الأمريكي (USD)</span>
+                            <span class="block text-xs text-stone-500" data-currency-hint>
+                                {{ $isUsd ? 'سيظهر للمشتري تلقائيًا بالليرة السورية.' : 'السعر بالليرة السورية (ل.س).' }}
+                            </span>
+                        </span>
+                        <span class="relative inline-flex shrink-0 items-center">
+                            <input type="checkbox" name="is_usd" value="1" role="switch" @checked($isUsd)
+                                   data-currency-switch class="peer sr-only">
+                            <span class="relative inline-block h-6 w-11 rounded-full bg-stone-300 transition-colors peer-checked:bg-brand-600 peer-focus-visible:ring-2 peer-focus-visible:ring-brand-500 peer-focus-visible:ring-offset-2 after:absolute after:top-0.5 after:start-0.5 after:size-5 after:rounded-full after:bg-white after:shadow-xs after:transition-all peer-checked:after:start-[1.375rem]"></span>
+                        </span>
+                    </label>
+
+                    <x-form.input name="price" label="السعر" :value="$product->price" required ltr inputmode="decimal" data-price-input />
+
+                    <div data-price-preview @class(['rounded-xl border border-brand-200 bg-brand-50/70 px-3.5 py-2.5 text-xs leading-relaxed text-brand-900', 'hidden' => ! $isUsd])>
+                        <span data-price-preview-amount class="font-semibold">
+                            @if ($convertedPreview)
+                                السعر بالليرة السورية: {{ $convertedPreview }} ل.س
+                            @else
+                                أدخل السعر بالدولار لعرض القيمة بالليرة السورية
+                            @endif
+                        </span>
+                        <span class="text-brand-700"> (سعر الصرف اليوم: 1$ = {{ $formattedRate }} ل.س)</span>
+                    </div>
                 </div>
             </x-card>
 

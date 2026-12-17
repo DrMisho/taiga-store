@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api;
 
+use App\Enums\ProductCurrency;
 use App\Models\Category;
 use App\Models\Governorate;
 use App\Models\ProductImage;
@@ -21,7 +22,7 @@ class CatalogApiTest extends TestCase
     public function test_active_product_is_public_with_string_prices_and_no_personal_data(): void
     {
         $store = $this->merchantStore();
-        $product = $this->productIn($store, ['title' => 'سماعة لاسلكية', 'price' => '25000.00', 'sale_price' => '20000.00', 'specifications' => [['name' => 'اللون', 'value' => 'أسود']]]);
+        $product = $this->productIn($store, ['title' => 'سماعة لاسلكية', 'price' => '20000.00', 'specifications' => [['name' => 'اللون', 'value' => 'أسود']]]);
         $product->tags()->attach($tag = Tag::factory()->create());
         ProductImage::query()->forceCreate(['product_id' => $product->id, 'path' => 'stores/1/products/a.png', 'sort_order' => 1]);
 
@@ -29,10 +30,10 @@ class CatalogApiTest extends TestCase
             ->assertOk()
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.id', $product->id)
-            ->assertJsonPath('data.0.price', '25000.00')
-            ->assertJsonPath('data.0.sale_price', '20000.00')
+            ->assertJsonPath('data.0.price', '20000.00')
             ->assertJsonPath('data.0.effective_price', '20000.00')
             ->assertJsonPath('data.0.currency', 'SYP')
+            ->assertJsonMissingPath('data.0.sale_price')
             ->assertJsonPath('data.0.is_available', true)
             ->assertJsonPath('data.0.store.id', $store->id)
             ->assertJsonMissingPath('data.0.description')
@@ -106,7 +107,8 @@ class CatalogApiTest extends TestCase
         $tag = Tag::factory()->create();
 
         $cheap = $this->productIn($storeA, ['category_id' => $phones->id, 'price' => '1000.00']);
-        $sale = $this->productIn($storeA, ['category_id' => $books->id, 'price' => '9000.00', 'sale_price' => '500.00', 'type' => 'digital']);
+        // $4 USD at the default 150 SYP/USD rate = 600.00 SYP (the lowest SYP price).
+        $usdDigital = $this->productIn($storeA, ['category_id' => $books->id, 'price' => '4.00', 'currency' => ProductCurrency::Usd, 'type' => 'digital']);
         $costly = $this->productIn($storeB, ['category_id' => $phones->id, 'price' => '5000.00']);
         $costly->tags()->attach($tag);
 
@@ -115,12 +117,17 @@ class CatalogApiTest extends TestCase
         $this->assertEqualsCanonicalizing([$cheap->id, $costly->id], $ids("category_id={$phones->id}"));
         $this->assertSame([$costly->id], $ids("tag_id={$tag->id}"));
         $this->assertSame([$costly->id], $ids("governorate_id={$aleppo->id}"));
-        $this->assertSame([$sale->id], $ids('type=digital'));
-        $this->assertSame([$sale->id], $ids('on_sale=1'));
-        $this->assertSame([$sale->id, $cheap->id, $costly->id], $ids('sort=price_asc'));
-        $this->assertSame([$costly->id, $cheap->id, $sale->id], $ids('sort=price_desc'));
-        $this->assertSame([$costly->id, $sale->id, $cheap->id], $ids('sort=newest'));
+        $this->assertSame([$usdDigital->id], $ids('type=digital'));
+        $this->assertSame([$usdDigital->id, $cheap->id, $costly->id], $ids('sort=price_asc'));
+        $this->assertSame([$costly->id, $cheap->id, $usdDigital->id], $ids('sort=price_desc'));
+        $this->assertSame([$costly->id, $usdDigital->id, $cheap->id], $ids('sort=newest'));
         $this->assertSame([$costly->id], $this->getJson("/api/v1/stores/{$storeB->id}/products")->json('data.*.id'));
+
+        $this->getJson("/api/v1/products/{$usdDigital->id}")
+            ->assertOk()
+            ->assertJsonPath('data.price', '600.00')
+            ->assertJsonPath('data.effective_price', '600.00')
+            ->assertJsonPath('data.currency', 'SYP');
 
         $this->getJson('/api/v1/products?sort=drop+table')->assertStatus(422);
         $this->getJson('/api/v1/products?per_page=51')->assertStatus(422);
