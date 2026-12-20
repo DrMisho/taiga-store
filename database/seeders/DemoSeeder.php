@@ -46,7 +46,9 @@ class DemoSeeder extends Seeder
     private const ADMIN_EMAIL = 'admin@taiga.test';
 
     /**
-     * Each product: [title, parentCategory, childCategory, price, currency, type, tags, specs].
+     * Each product: [title, parentCategory, childCategory, price, currency, type, image, tags, specs].
+     *
+     * Images are read from public/images/seed/{stores,banners,products}/.
      *
      * @var list<array<string, mixed>>
      */
@@ -57,12 +59,15 @@ class DemoSeeder extends Seeder
             'city' => 'دمشق',
             'address' => 'شارع البحصة، مركز الياسمين التجاري، الطابق الثاني',
             'color' => [15, 39, 68],
+            'logo' => 'stores/store-electronics.jpg',
+            'banners' => ['banners/banner-electronics-1.jpg', 'banners/banner-electronics-2.jpg'],
             'description' => 'هواتف ذكية، حواسيب محمولة، شاشات وإكسسوارات تقنية أصلية بضمان حقيقي.',
             'products' => [
                 [
                     'لابتوب ألترابوك 14 بوصة بمعالج حديث وذاكرة 16GB',
                     'أجهزة الكترونية', 'كمبيوتر و لابتوب',
                     '680', ProductCurrency::Usd, ProductType::Physical,
+                    'products/electronics-laptop.jpg',
                     ['لابتوب', 'كمبيوتر', 'عمل'],
                     [['name' => 'المعالج', 'value' => 'Intel Core i7'], ['name' => 'الذاكرة العشوائية (RAM)', 'value' => '16GB'], ['name' => 'التخزين', 'value' => '512GB NVMe SSD'], ['name' => 'الضمان', 'value' => 'سنة واحدة']],
                 ],
@@ -70,6 +75,7 @@ class DemoSeeder extends Seeder
                     'هاتف ذكي بشاشة AMOLED سعة 256GB',
                     'أجهزة الكترونية', 'هواتف و موبايلات',
                     '320', ProductCurrency::Usd, ProductType::Physical,
+                    'products/electronics-phone.jpg',
                     ['هواتف', 'موبايل', 'ذكي'],
                     [['name' => 'حجم الشاشة', 'value' => '6.67 بوصة AMOLED'], ['name' => 'التخزين', 'value' => '256GB'], ['name' => 'البطارية', 'value' => '5000 mAh'], ['name' => 'الضمان', 'value' => 'سنة واحدة']],
                 ],
@@ -77,6 +83,7 @@ class DemoSeeder extends Seeder
                     'جهاز لوحي للدراسة والرسم مع قلم ذكي',
                     'أجهزة الكترونية', 'آيباد و تابلت',
                     '260', ProductCurrency::Usd, ProductType::Physical,
+                    'products/electronics-desk.jpg',
                     ['تابلت', 'آيباد', 'دراسة'],
                     [['name' => 'حجم الشاشة', 'value' => '11 بوصة'], ['name' => 'التخزين', 'value' => '128GB'], ['name' => 'اللون', 'value' => 'رمادي فلكي']],
                 ],
@@ -84,6 +91,7 @@ class DemoSeeder extends Seeder
                     'ذراع تحكم لاسلكية احترافية للألعاب',
                     'أجهزة الكترونية', 'أجهزة ألعاب و كونسول',
                     '55', ProductCurrency::Usd, ProductType::Physical,
+                    'products/electronics-headphones.jpg',
                     ['ألعاب', 'كونسول', 'بلوتوث'],
                     [['name' => 'الاتصال', 'value' => 'Bluetooth 5.1 / USB-C'], ['name' => 'اللون', 'value' => 'أبيض وأسود']],
                 ],
@@ -91,6 +99,7 @@ class DemoSeeder extends Seeder
                     'تلفزيون ذكي 55 بوصة بدقة 4K HDR',
                     'أجهزة الكترونية', 'تلفزيونات و شاشات',
                     '390', ProductCurrency::Usd, ProductType::Physical,
+                    'products/electronics-desk.jpg',
                     ['تلفزيون', 'شاشات', '4K'],
                     [['name' => 'حجم الشاشة', 'value' => '55 بوصة'], ['name' => 'الدقة', 'value' => '4K UHD'], ['name' => 'الضمان', 'value' => 'سنتان']],
                 ],
@@ -98,6 +107,7 @@ class DemoSeeder extends Seeder
                     'شاشة ألعاب منحنية 27 بوصة بمعدل 165Hz',
                     'أجهزة الكترونية', 'كمبيوتر و لابتوب',
                     '210', ProductCurrency::Usd, ProductType::Physical,
+                    'products/electronics-laptop.jpg',
                     ['شاشات', 'ألعاب', 'كمبيوتر'],
                     [['name' => 'حجم الشاشة', 'value' => '27 بوصة منحنية'], ['name' => 'معدل التحديث', 'value' => '165Hz'], ['name' => 'الدقة', 'value' => '2K QHD']],
                 ],
@@ -105,6 +115,7 @@ class DemoSeeder extends Seeder
                     'كاميرا رقمية ميرورليس مع عدسة 18-55mm',
                     'أجهزة الكترونية', 'كاميرات و معدات تصوير',
                     '540', ProductCurrency::Usd, ProductType::Physical,
+                    'products/electronics-camera.jpg',
                     ['كاميرات', 'تصوير', 'احترافي'],
                     [['name' => 'الدقة', 'value' => '24.2 ميجابكسل'], ['name' => 'الفيديو', 'value' => '4K 30fps']],
                 ],
@@ -112,6 +123,7 @@ class DemoSeeder extends Seeder
                     'سماعات رأس لاسلكية بعزل ضجيج نشط',
                     'أجهزة الكترونية', 'أجهزة إلكترونية متنوعة',
                     '48', ProductCurrency::Usd, ProductType::Physical,
+                    'products/electronics-headphones.jpg',
                     ['سماعات', 'بلوتوث', 'عزل'],
                     [['name' => 'الاتصال', 'value' => 'Bluetooth 5.3'], ['name' => 'البطارية', 'value' => '40 ساعة تشغيل']],
                 ],
@@ -119,6 +131,7 @@ class DemoSeeder extends Seeder
                     'شاحن سريع GaN بقدرة 65 واط ثلاثي المنافذ',
                     'أجهزة الكترونية', 'هواتف و موبايلات',
                     '18000', ProductCurrency::Syp, ProductType::Physical,
+                    'products/electronics-phone.jpg',
                     ['شواحن', 'إكسسوارات'],
                     [['name' => 'القدرة', 'value' => '65 واط PD'], ['name' => 'المنافذ', 'value' => '2× USB-C + 1× USB-A']],
                 ],
@@ -126,6 +139,7 @@ class DemoSeeder extends Seeder
                     'ساعة ذكية رياضية مقاومة للماء مع GPS',
                     'أجهزة الكترونية', 'أجهزة إلكترونية متنوعة',
                     '75', ProductCurrency::Usd, ProductType::Physical,
+                    'products/fashion-watch.jpg',
                     ['ساعات', 'ذكية', 'رياضة'],
                     [['name' => 'مقاومة الماء', 'value' => '5ATM'], ['name' => 'البطارية', 'value' => '14 يومًا']],
                 ],
@@ -137,12 +151,15 @@ class DemoSeeder extends Seeder
             'city' => 'حلب',
             'address' => 'شارع العزيزية، بناء الشام للأزياء',
             'color' => [38, 116, 82],
+            'logo' => 'stores/store-fashion.jpg',
+            'banners' => ['banners/banner-fashion-1.jpg', 'banners/banner-fashion-2.jpg'],
             'description' => 'تشكيلة منتقاة من الأزياء الرجالية والنسائية والأحذية الجلدية والعطور الشرقية الفاخرة.',
             'products' => [
                 [
                     'قميص قطني كلاسيكي بقصّة مريحة',
                     'ملابس و أزياء', 'ملابس رجالية',
                     '9500', ProductCurrency::Syp, ProductType::Physical,
+                    'products/fashion-shirt.jpg',
                     ['رجالي', 'قطن', 'قميص'],
                     [['name' => 'الخامة', 'value' => 'قطن طبيعي 100%'], ['name' => 'المقاس', 'value' => 'M / L / XL'], ['name' => 'بلد المنشأ', 'value' => 'سوريا']],
                 ],
@@ -150,6 +167,7 @@ class DemoSeeder extends Seeder
                     'عباءة مطرزة يدويًا بخيوط حريرية',
                     'ملابس و أزياء', 'ملابس نسائية',
                     '45000', ProductCurrency::Syp, ProductType::Physical,
+                    'products/fashion-scarf.jpg',
                     ['نسائي', 'تطريز', 'فاخر'],
                     [['name' => 'الخامة', 'value' => 'كريب فاخر'], ['name' => 'اللون', 'value' => 'أسود ملكي'], ['name' => 'بلد المنشأ', 'value' => 'سوريا']],
                 ],
@@ -157,6 +175,7 @@ class DemoSeeder extends Seeder
                     'سترة شتوية مبطنة بتصميم عصري',
                     'ملابس و أزياء', 'ملابس رجالية',
                     '24000', ProductCurrency::Syp, ProductType::Physical,
+                    'products/fashion-shirt.jpg',
                     ['رجالي', 'شتوي'],
                     [['name' => 'الخامة', 'value' => 'قطن وبوليستر مبطن'], ['name' => 'اللون', 'value' => 'كحلي']],
                 ],
@@ -164,6 +183,7 @@ class DemoSeeder extends Seeder
                     'وشاح حرير دمشقي طبيعي بألوان هادئة',
                     'ملابس و أزياء', 'ملابس نسائية',
                     '16500', ProductCurrency::Syp, ProductType::Physical,
+                    'products/fashion-scarf.jpg',
                     ['نسائي', 'حرير'],
                     [['name' => 'الخامة', 'value' => 'حرير طبيعي'], ['name' => 'بلد المنشأ', 'value' => 'دمشق']],
                 ],
@@ -171,6 +191,7 @@ class DemoSeeder extends Seeder
                     'طقم قطني مريح للأطفال قطعتين',
                     'ملابس و أزياء', 'ملابس أطفال',
                     '8500', ProductCurrency::Syp, ProductType::Physical,
+                    'products/fashion-shirt.jpg',
                     ['أطفال', 'قطن'],
                     [['name' => 'الخامة', 'value' => 'قطن ناعم 100%'], ['name' => 'الفئة العمرية', 'value' => '4 إلى 10 سنوات']],
                 ],
@@ -178,6 +199,7 @@ class DemoSeeder extends Seeder
                     'حذاء جلد طبيعي رسمي مبطن',
                     'ملابس و أزياء', 'أحذية و حقائب',
                     '28000', ProductCurrency::Syp, ProductType::Physical,
+                    'products/fashion-shoes.jpg',
                     ['جلد', 'رجالي', 'أحذية'],
                     [['name' => 'الخامة', 'value' => 'جلد طبيعي'], ['name' => 'المقاس', 'value' => '40 - 45']],
                 ],
@@ -185,6 +207,7 @@ class DemoSeeder extends Seeder
                     'حقيبة يد جلدية أنيقة للاستخدام اليومي',
                     'ملابس و أزياء', 'أحذية و حقائب',
                     '22500', ProductCurrency::Syp, ProductType::Physical,
+                    'products/fashion-handbag.jpg',
                     ['حقائب', 'نسائي', 'جلد'],
                     [['name' => 'الخامة', 'value' => 'جلد طبيعي معالج'], ['name' => 'اللون', 'value' => 'بني جملي']],
                 ],
@@ -192,6 +215,7 @@ class DemoSeeder extends Seeder
                     'ساعة يد كلاسيكية بسوار ستانلس ستيل',
                     'ملابس و أزياء', 'ساعات و إكسسوارات',
                     '42', ProductCurrency::Usd, ProductType::Physical,
+                    'products/fashion-watch.jpg',
                     ['ساعات', 'إكسسوارات'],
                     [['name' => 'الخامة', 'value' => 'ستانلس ستيل مقاوم للصدأ'], ['name' => 'الضمان', 'value' => 'سنة واحدة']],
                 ],
@@ -199,6 +223,7 @@ class DemoSeeder extends Seeder
                     'عطر شرقي فاخر بعبق العود والياسمين 100ml',
                     'الجمال و العناية الشخصية', 'عطور',
                     '35', ProductCurrency::Usd, ProductType::Physical,
+                    'products/beauty-perfume.jpg',
                     ['عطور', 'عود', 'هدايا'],
                     [['name' => 'الحجم', 'value' => '100 مل'], ['name' => 'التركيز', 'value' => 'Eau de Parfum']],
                 ],
@@ -206,6 +231,7 @@ class DemoSeeder extends Seeder
                     'مجموعة العناية اليومية بالبشرة بزيت الغار الطبيعي',
                     'الجمال و العناية الشخصية', 'العناية بالبشرة',
                     '14500', ProductCurrency::Syp, ProductType::Physical,
+                    'products/beauty-skincare.jpg',
                     ['عناية', 'طبيعي', 'غار'],
                     [['name' => 'المكونات', 'value' => 'زيت غار وزيت زيتون بكر'], ['name' => 'بلد المنشأ', 'value' => 'حلب']],
                 ],
@@ -217,12 +243,15 @@ class DemoSeeder extends Seeder
             'city' => 'حمص',
             'address' => 'حي الحمرا، شارع الملعب البلدي، صالة دار الشرق',
             'color' => [146, 64, 14],
+            'logo' => 'stores/store-home.jpg',
+            'banners' => ['banners/banner-home-1.jpg', 'banners/banner-home-2.jpg'],
             'description' => 'أثاث منزلي ومكتبي عصري وأجهزة كهربائية منزلية عالية الاعتمادية.',
             'products' => [
                 [
                     'أريكة ثلاثية حديثة بقماش مخملي فاخر',
                     'أثاث و مفروشات', 'كنبايات و مجالس',
                     '340', ProductCurrency::Usd, ProductType::Physical,
+                    'products/home-sofa.jpg',
                     ['كنبايات', 'أثاث', 'صالون'],
                     [['name' => 'الخامة', 'value' => 'خشب زان وقماش مخمل'], ['name' => 'الأبعاد', 'value' => '220 × 90 × 85 سم']],
                 ],
@@ -230,6 +259,7 @@ class DemoSeeder extends Seeder
                     'براد منزلي نوفروست سعة 420 لتر ستانلس',
                     'أجهزة منزلية', 'برادات و ثلاجات',
                     '460', ProductCurrency::Usd, ProductType::Physical,
+                    'products/appliance-fridge.jpg',
                     ['برادات', 'مطبخ', 'توفير طاقة'],
                     [['name' => 'السعة', 'value' => '420 لتر'], ['name' => 'الضمان', 'value' => 'سنتان']],
                 ],
@@ -237,6 +267,7 @@ class DemoSeeder extends Seeder
                     'طاولة طعام عائلية لستة أشخاص من خشب الجوز',
                     'أثاث و مفروشات', 'طاولات و كراسي',
                     '290', ProductCurrency::Usd, ProductType::Physical,
+                    'products/home-table-rug.jpg',
                     ['طاولات', 'خشب', 'أثاث'],
                     [['name' => 'الخامة', 'value' => 'خشب جوز طبيعي'], ['name' => 'عدد الكراسي', 'value' => '6 كراسي']],
                 ],
@@ -244,6 +275,7 @@ class DemoSeeder extends Seeder
                     'طاولة جانبية لسرير من خشب الزان بدرجين',
                     'أثاث و مفروشات', 'غرف نوم',
                     '65', ProductCurrency::Usd, ProductType::Physical,
+                    'products/home-sidetable.jpg',
                     ['غرف نوم', 'خشب'],
                     [['name' => 'الخامة', 'value' => 'خشب زان'], ['name' => 'اللون', 'value' => 'بني طبيعي']],
                 ],
@@ -251,6 +283,7 @@ class DemoSeeder extends Seeder
                     'سجادة شرقية منسوجة 2×3 متر بنقوش هادئة',
                     'أثاث و مفروشات', 'سجاد و ستائر',
                     '110', ProductCurrency::Usd, ProductType::Physical,
+                    'products/home-table-rug.jpg',
                     ['سجاد', 'مفروشات'],
                     [['name' => 'المقاس', 'value' => '200 × 300 سم'], ['name' => 'الخامة', 'value' => 'صوف وأكريليك عالي الكثافة']],
                 ],
@@ -258,6 +291,7 @@ class DemoSeeder extends Seeder
                     'كرسي مكتب مريح داعم للفقرات القطنية',
                     'أثاث و مفروشات', 'أثاث مكتبي',
                     '95', ProductCurrency::Usd, ProductType::Physical,
+                    'products/home-living.jpg',
                     ['مكتبي', 'كراسي', 'عمل'],
                     [['name' => 'الخامة', 'value' => 'شبك مسامي وقاعدة معدنية'], ['name' => 'اللون', 'value' => 'أسود']],
                 ],
@@ -265,6 +299,7 @@ class DemoSeeder extends Seeder
                     'غسالة أوتوماتيك 8 كغ بمحرك إنفرتر هادئ',
                     'أجهزة منزلية', 'غسالات و نشافات',
                     '380', ProductCurrency::Usd, ProductType::Physical,
+                    'products/appliance-washer.jpg',
                     ['غسالات', 'أجهزة منزلية'],
                     [['name' => 'السعة', 'value' => '8 كغ'], ['name' => 'سرعة العصر', 'value' => '1400 دورة/دقيقة']],
                 ],
@@ -272,6 +307,7 @@ class DemoSeeder extends Seeder
                     'مكيف سبليت 1.5 طن موفر للطاقة حار وبارد',
                     'أجهزة منزلية', 'مكيفات و تدفئة',
                     '410', ProductCurrency::Usd, ProductType::Physical,
+                    'products/appliance-suite.jpg',
                     ['مكيفات', 'تكييف', 'إنفرتر'],
                     [['name' => 'القدرة', 'value' => '1.5 طن (18000 BTU)'], ['name' => 'التقنية', 'value' => 'Inverter موفر للطاقة']],
                 ],
@@ -279,6 +315,7 @@ class DemoSeeder extends Seeder
                     'خلاط ومحضّر طعام متعدد الوظائف 1000 واط',
                     'أجهزة منزلية', 'أجهزة مطبخ',
                     '58', ProductCurrency::Usd, ProductType::Physical,
+                    'products/appliance-kitchen.jpg',
                     ['مطبخ', 'خلاط'],
                     [['name' => 'القدرة', 'value' => '1000 واط'], ['name' => 'السعة', 'value' => '2.5 لتر']],
                 ],
@@ -286,6 +323,7 @@ class DemoSeeder extends Seeder
                     'مكنسة كهربائية قوية بدون كيس 2200 واط',
                     'أجهزة منزلية', 'أجهزة تنظيف',
                     '88', ProductCurrency::Usd, ProductType::Physical,
+                    'products/appliance-suite.jpg',
                     ['تنظيف', 'أجهزة منزلية'],
                     [['name' => 'القدرة', 'value' => '2200 واط'], ['name' => 'الفلتر', 'value' => 'HEPA قابل للغسل']],
                 ],
@@ -297,12 +335,15 @@ class DemoSeeder extends Seeder
             'city' => 'اللاذقية',
             'address' => 'شارع 8 آذار، مقابل المركز الثقافي',
             'color' => [55, 48, 163],
+            'logo' => 'stores/store-books-sports.jpg',
+            'banners' => ['banners/banner-books-sports-1.jpg', 'banners/banner-books-sports-2.jpg'],
             'description' => 'كتب ورقية ورقمية، قرطاسية فاخرة، مستلزمات رياضية ورحلات وتخيييم.',
             'products' => [
                 [
                     'دورة تصميم واجهات المستخدم العملية (محتوى رقمي)',
                     'الكتب والقرطاسية', 'كتب تعليمية',
                     '25000', ProductCurrency::Syp, ProductType::Digital,
+                    'products/books-sports-set.jpg',
                     ['دورات', 'تصميم', 'رقمي'],
                     [['name' => 'صيغة التسليم', 'value' => 'وصول مباشر + ملفات مشروع'], ['name' => 'اللغة', 'value' => 'العربية']],
                 ],
@@ -310,6 +351,7 @@ class DemoSeeder extends Seeder
                     'دراجة تمارين منزلية ثابتة بشاشة قياس نبض',
                     'الرياضة والترفيه', 'أجهزة رياضة',
                     '195', ProductCurrency::Usd, ProductType::Physical,
+                    'products/sports-dumbbells.jpg',
                     ['رياضة', 'لياقة', 'منزلي'],
                     [['name' => 'الوزن الأقصى للمستخدم', 'value' => '130 كغ'], ['name' => 'المستويات', 'value' => '8 مستويات مقاومة']],
                 ],
@@ -317,6 +359,7 @@ class DemoSeeder extends Seeder
                     'مجموعة روايات عربية مختارة (3 مجلدات فاخرة)',
                     'الكتب والقرطاسية', 'كتب و روايات',
                     '12000', ProductCurrency::Syp, ProductType::Physical,
+                    'products/books-stack.jpg',
                     ['كتب', 'روايات', 'قراءة'],
                     [['name' => 'عدد الصفحات', 'value' => '1120 صفحة إجمالًا'], ['name' => 'التغليف', 'value' => 'غلاف فني مقوّى']],
                 ],
@@ -324,6 +367,7 @@ class DemoSeeder extends Seeder
                     'دليل تعلم تطوير الويب الحديث (كتاب إلكتروني PDF)',
                     'الكتب والقرطاسية', 'كتب تعليمية',
                     '7500', ProductCurrency::Syp, ProductType::Digital,
+                    'products/books-stack.jpg',
                     ['كتب', 'برمجة', 'رقمي'],
                     [['name' => 'الصيغة', 'value' => 'PDF + أمثلة برمجية'], ['name' => 'اللغة', 'value' => 'العربية']],
                 ],
@@ -331,6 +375,7 @@ class DemoSeeder extends Seeder
                     'دفتر ملاحظات جلدي فاخر مع قلم معدني',
                     'الكتب والقرطاسية', 'قرطاسية',
                     '5500', ProductCurrency::Syp, ProductType::Physical,
+                    'products/books-notebook.jpg',
                     ['قرطاسية', 'هدايا', 'دفتر'],
                     [['name' => 'المقاس', 'value' => 'A5'], ['name' => 'عدد الأوراق', 'value' => '200 صفحة ورق كريمي']],
                 ],
@@ -338,6 +383,7 @@ class DemoSeeder extends Seeder
                     'منظم مكتب خشبي متعدد الأقسام والأدراج',
                     'الكتب والقرطاسية', 'مستلزمات مكتبية',
                     '9800', ProductCurrency::Syp, ProductType::Physical,
+                    'products/books-organizer.jpg',
                     ['مكتبي', 'تنظيم'],
                     [['name' => 'الخامة', 'value' => 'خشب طبيعي مطلي'], ['name' => 'الأبعاد', 'value' => '32 × 20 × 18 سم']],
                 ],
@@ -345,6 +391,7 @@ class DemoSeeder extends Seeder
                     'طقم أثقال منزلية قابل للتعديل 20 كغ مع حقيبة',
                     'الرياضة والترفيه', 'معدات رياضية',
                     '45', ProductCurrency::Usd, ProductType::Physical,
+                    'products/sports-dumbbells.jpg',
                     ['رياضة', 'أثقال', 'لياقة'],
                     [['name' => 'الوزن', 'value' => '20 كغ'], ['name' => 'الخامة', 'value' => 'حديد مطلي بطبقة واقية']],
                 ],
@@ -352,6 +399,7 @@ class DemoSeeder extends Seeder
                     'سجادة تمارين يوغا مضادة للانزلاق سماكة 8 مم',
                     'الرياضة والترفيه', 'معدات رياضية',
                     '8200', ProductCurrency::Syp, ProductType::Physical,
+                    'products/sports-yoga.jpg',
                     ['يوغا', 'رياضة'],
                     [['name' => 'الأبعاد', 'value' => '183 × 61 سم'], ['name' => 'السماكة', 'value' => '8 مم']],
                 ],
@@ -359,6 +407,7 @@ class DemoSeeder extends Seeder
                     'خيمة تخييم مقاومة للماء لأربعة أشخاص سريعة النصب',
                     'الرياضة والترفيه', 'أدوات التخييم و الرحلات',
                     '78', ProductCurrency::Usd, ProductType::Physical,
+                    'products/sports-yoga.jpg',
                     ['تخييم', 'رحلات'],
                     [['name' => 'السعة', 'value' => '4 أشخاص'], ['name' => 'مقاومة الماء', 'value' => 'طبقة مزدوجة مقاومة للمطر']],
                 ],
@@ -366,6 +415,7 @@ class DemoSeeder extends Seeder
                     'صندوق موزاييك دمشقي مشغول يدويًا بالصدف الطبيعي',
                     'أشياء متنوعة', 'تحف و أنتيكات',
                     '52', ProductCurrency::Usd, ProductType::Physical,
+                    'products/books-organizer.jpg',
                     ['تحف', 'موزاييك', 'هدايا'],
                     [['name' => 'الخامة', 'value' => 'خشب جوز وصدف طبيعي'], ['name' => 'بلد المنشأ', 'value' => 'دمشق']],
                 ],
@@ -455,8 +505,15 @@ class DemoSeeder extends Seeder
             $store = $merchant->store()->firstOrFail();
         }
 
-        foreach ($definition['products'] as $position => [$title, $parentCat, $childCat, $price, $currency, $type, $tags, $specs]) {
+        $bannerImages = $definition['banners'] ?? [];
+
+        foreach ($definition['products'] as $position => [$title, $parentCat, $childCat, $price, $currency, $type, $imagePath, $tags, $specs]) {
             $category = $this->findCategory($parentCat, $childCat);
+
+            $gallery = [];
+            if ($position < 3 && isset($definition['logo'])) {
+                $gallery[] = $this->seedImage($definition['logo'], $definition['color'], 800, 800);
+            }
 
             $product = $this->products->create($store, [
                 'category_id' => $category->getKey(),
@@ -470,14 +527,16 @@ class DemoSeeder extends Seeder
                 'currency' => $currency,
                 'specifications' => $specs,
                 'tags' => $this->taxonomies->resolveTags($tags, $merchant),
-            ], $this->image("store-{$number}-product-{$position}.png", 800, 800, $definition['color'], $position));
+            ], $this->seedImage($imagePath, $definition['color'], 800, 800), $gallery);
 
             // 2 promotional banners for every store (8 banners total on home carousel).
             if ($position < 2) {
+                $bannerPath = $bannerImages[$position] ?? $imagePath;
+
                 $this->banners->create(
                     $store,
                     $product,
-                    $this->image("store-{$number}-banner-{$position}.png", 1200, 500, $definition['color'], $position + 5),
+                    $this->seedImage($bannerPath, $definition['color'], 1200, 500),
                 );
             }
         }
@@ -502,6 +561,7 @@ class DemoSeeder extends Seeder
     {
         $definition = fn (string $name, string $governorate, string $city): array => [
             'name' => $name, 'governorate' => $governorate, 'city' => $city, 'color' => [71, 85, 105],
+            'logo' => 'stores/store-applicant.jpg',
             'address' => 'الشارع الرئيسي، بناء 12',
             'description' => 'طلب متجر تجريبي بانتظار قرار الإدارة.',
         ];
@@ -612,21 +672,29 @@ class DemoSeeder extends Seeder
             'governorate_id' => Governorate::query()->where('name_en', $definition['governorate'])->valueOrFail('id'),
             'city' => $definition['city'],
             'address_line' => $definition['address'] ?? 'الشارع الرئيسي، بناء 12',
-        ], $this->image('logo.png', 400, 400, $definition['color']));
+        ], $this->seedImage($definition['logo'] ?? 'stores/store-applicant.jpg', $definition['color'], 600, 600));
     }
 
     /**
-     * @param  array{int, int, int}  $rgb
+     * Load an expressive pre-generated image from public/images/seed/ without
+     * modifying the source file, falling back to a generated gradient PNG if missing.
+     *
+     * @param  array{int, int, int}  $fallbackRgb
      */
-    private function image(string $name, int $width, int $height, array $rgb, int $variant = 0): UploadedFile
+    private function seedImage(string $relativePath, array $fallbackRgb, int $width = 800, int $height = 800): UploadedFile
     {
-        $shifted = [
-            min(240, max(12, $rgb[0] + (($variant * 19) % 70))),
-            min(240, max(18, $rgb[1] + (($variant * 23) % 70))),
-            min(240, max(24, $rgb[2] + (($variant * 17) % 70))),
-        ];
+        $cleanPath = ltrim(str_replace('..', '', $relativePath), '/');
+        $fullPath = public_path('images/seed/'.$cleanPath);
 
-        return PlaceholderImage::upload($name, $width, $height, $shifted);
+        if (is_file($fullPath)) {
+            $contents = file_get_contents($fullPath);
+
+            if ($contents !== false) {
+                return UploadedFile::fake()->createWithContent(basename($fullPath), $contents);
+            }
+        }
+
+        return PlaceholderImage::upload(basename($cleanPath), $width, $height, $fallbackRgb);
     }
 
     private function email(string $kind, int $number): string
