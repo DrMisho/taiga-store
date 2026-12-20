@@ -33,7 +33,7 @@ class LoginController extends Controller
         // A fresh session id after authentication prevents session fixation.
         $request->session()->regenerate();
 
-        return redirect()->intended(route($portal->route('dashboard')));
+        return redirect()->to($this->safeRedirectTarget($request, $portal));
     }
 
     public function destroy(Request $request): RedirectResponse
@@ -44,5 +44,43 @@ class LoginController extends Controller
         $request->session()->regenerateToken();
 
         return redirect()->route(Portal::fromRequest($request)->route('login'));
+    }
+
+    /**
+     * Honour Laravel's intended URL only when it belongs to the same host and
+     * the portal the user just signed into; otherwise go straight to the
+     * portal's own dashboard (prevents admins landing on /merchant with 403).
+     */
+    private function safeRedirectTarget(Request $request, Portal $portal): string
+    {
+        $fallback = route($portal->route('dashboard'));
+        $intended = $request->session()->pull('url.intended');
+
+        if (! is_string($intended) || $intended === '') {
+            return $fallback;
+        }
+
+        $parts = parse_url($intended);
+
+        if ($parts === false) {
+            return $fallback;
+        }
+
+        if (isset($parts['host']) && strcasecmp($parts['host'], $request->getHost()) !== 0) {
+            return $fallback;
+        }
+
+        $path = '/'.ltrim((string) ($parts['path'] ?? ''), '/');
+        $prefix = '/'.$portal->value;
+
+        if ($path !== $prefix && ! str_starts_with($path, $prefix.'/')) {
+            return $fallback;
+        }
+
+        if ($path === $prefix.'/login' || $path === $prefix.'/logout') {
+            return $fallback;
+        }
+
+        return $intended;
     }
 }

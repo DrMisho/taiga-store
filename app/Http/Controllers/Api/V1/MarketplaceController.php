@@ -47,6 +47,10 @@ class MarketplaceController extends Controller
      */
     public function taxonomies(TaxonomyType $type): AnonymousResourceCollection
     {
+        if ($type === TaxonomyType::Category) {
+            return TaxonomyResource::collection($this->catalog->categories());
+        }
+
         return TaxonomyResource::collection(
             $type->modelClass()::query()->active()->orderBy('name')->get(['id', 'name', 'slug']),
         );

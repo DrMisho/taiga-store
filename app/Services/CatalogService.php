@@ -26,21 +26,30 @@ class CatalogService
 
     /**
      * Product cards for a list. Each filter and each sort order is backed by
-     * an index (see the catalogue migration).
+     * an index (see the catalogue migration). Filtering by a parent category
+     * automatically includes products in its active subcategories.
      *
      * @param  array{q?: string|null, category_id?: int|null, tag_id?: int|null, governorate_id?: int|null, store_id?: int|null, type?: string|null, sort?: string|null}  $filters
      * @return Builder<Product>
      */
     public function products(array $filters = []): Builder
     {
+        $categoryIds = $this->expandCategoryIds($filters['category_id'] ?? null);
+
         $query = Product::query()
             ->select(Product::SUMMARY_COLUMNS)
             ->visibleToBuyers()
-            ->with(['store:'.Store::SUMMARY_COLUMNS, 'category:id,name,slug,is_active'])
+            ->with([
+                'store:'.Store::SUMMARY_COLUMNS,
+                'category:id,parent_id,name,slug,is_active',
+                'category.parent:id,name,slug',
+            ])
             ->search($filters['q'] ?? null)
             // `visibleToBuyers` joins stores and categories, so product columns are qualified.
             ->when($filters['store_id'] ?? null, fn (Builder $query, $id) => $query->where('products.store_id', $id))
-            ->when($filters['category_id'] ?? null, fn (Builder $query, $id) => $query->where('products.category_id', $id))
+            ->when($categoryIds, fn (Builder $query, array $ids) => count($ids) === 1
+                ? $query->where('products.category_id', $ids[0])
+                : $query->whereIn('products.category_id', $ids))
             ->when($filters['type'] ?? null, fn (Builder $query, $type) => $query->where('products.type', $type))
             ->when($filters['governorate_id'] ?? null, fn (Builder $query, $id) => $query->where('stores.governorate_id', $id))
             // Semi-join on the (tag_id, product_id) index; the tags table is not touched.
@@ -63,7 +72,8 @@ class CatalogService
             ->visibleToBuyers()
             ->with([
                 'store' => fn ($store) => $store->with('governorate'),
-                'category:id,name,slug,is_active',
+                'category:id,parent_id,name,slug,is_active',
+                'category.parent:id,name,slug',
                 'tags' => fn ($tags) => $tags->active()->select(['tags.id', 'name', 'slug']),
                 'images',
             ])
@@ -101,7 +111,7 @@ class CatalogService
             ->with([
                 'product' => fn ($product) => $product->select(Product::SUMMARY_COLUMNS),
                 'product.store:'.Store::SUMMARY_COLUMNS,
-                'product.category:id,name,slug,is_active',
+                'product.category:id,parent_id,name,slug,is_active',
             ])
             ->orderByDesc('id')
             ->limit(config('marketplace.limits.home_banners'))
@@ -117,10 +127,42 @@ class CatalogService
     }
 
     /**
+     * Active root categories with their active subcategories eager-loaded.
+     *
      * @return Collection<int, Category>
      */
     public function categories(): Collection
     {
-        return Category::query()->active()->orderBy('name')->get(['id', 'name', 'slug']);
+        return Category::query()
+            ->active()
+            ->roots()
+            ->with(['activeChildren:id,parent_id,name,slug'])
+            ->orderBy('id')
+            ->get(['id', 'parent_id', 'name', 'slug']);
+    }
+
+    /**
+     * @return list<int>|null
+     */
+    private function expandCategoryIds(mixed $categoryId): ?array
+    {
+        if ($categoryId === null || $categoryId === '') {
+            return null;
+        }
+
+        $id = (int) $categoryId;
+
+        if ($id < 1) {
+            return null;
+        }
+
+        $childIds = Category::query()
+            ->active()
+            ->where('parent_id', $id)
+            ->pluck('id')
+            ->map(intval(...))
+            ->all();
+
+        return [$id, ...$childIds];
     }
 }

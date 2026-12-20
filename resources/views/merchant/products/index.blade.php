@@ -37,7 +37,7 @@
                         </div>
                     </div>
                 </td>
-                <td>{{ $product->category->name }}</td>
+                <td>{{ $product->category->fullLabel() }}</td>
                 <td><x-badge :status="$product->type" /></td>
                 <td>
                     @if ($product->isUsd())

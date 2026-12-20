@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Enums\TaxonomyType;
 use App\Models\Governorate;
 use App\Models\Setting;
 use App\Models\SubscriptionPlan;
@@ -10,8 +9,6 @@ use App\Models\User;
 use App\Services\AccountService;
 use App\Support\Money;
 use App\Support\Settings;
-use App\Support\Slug;
-use App\Support\TaxonomyNormalizer;
 use Illuminate\Database\Seeder;
 
 /**
@@ -27,22 +24,13 @@ class PlatformSeeder extends Seeder
         'السويداء' => 'As-Suwayda', 'القنيطرة' => 'Quneitra',
     ];
 
-    private const STARTER_CATEGORIES = [
-        'إلكترونيات', 'ملابس وأزياء', 'المنزل والمطبخ', 'الجمال والعناية', 'كتب وقرطاسية', 'منتجات رقمية',
-    ];
-
     public function run(AccountService $accounts, Settings $settings): void
     {
         foreach (self::GOVERNORATES as $arabic => $english) {
             Governorate::query()->firstOrCreate(['name_en' => $english], ['name_ar' => $arabic]);
         }
 
-        foreach (self::STARTER_CATEGORIES as $name) {
-            TaxonomyType::Category->modelClass()::query()->firstOrCreate(
-                ['normalized_name' => TaxonomyNormalizer::normalize($name)],
-                ['name' => $name, 'slug' => Slug::unique($name, 'category')],
-            );
-        }
+        $this->call(CategorySeeder::class);
 
         // A price of 0 is a placeholder: nothing can be billed until an
         // administrator sets the real price (docs/03-ONBOARDING-SUBSCRIPTIONS.md).

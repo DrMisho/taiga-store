@@ -18,16 +18,30 @@ class PortalAuthTest extends TestCase
 
     public function test_guests_are_sent_to_the_sign_in_page_of_the_portal_they_asked_for(): void
     {
-        $this->get('/')->assertRedirect('/merchant');
+        $this->get('/')->assertOk();
         $this->get('/merchant')->assertRedirect(route('merchant.login'));
         $this->get('/merchant/products')->assertRedirect(route('merchant.login'));
         $this->get('/admin')->assertRedirect(route('admin.login'));
         $this->get('/admin/users')->assertRedirect(route('admin.login'));
+        $this->get('/cart')->assertRedirect(route('storefront.login'));
 
         $this->get('/merchant/login')->assertOk()->assertSee('تسجيل الدخول');
         $this->get('/admin/login')->assertOk()->assertDontSee('أنشئ حسابًا');
         $this->get('/merchant/register')->assertOk();
         $this->get('/merchant/forgot-password')->assertOk();
+    }
+
+    public function test_admin_login_ignores_stale_merchant_intended_url_and_lands_on_admin_dashboard(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        // Visiting /merchant as a guest stores /merchant as url.intended in session.
+        $this->get('/merchant')->assertRedirect(route('merchant.login'));
+
+        // Signing in at /admin/login must ignore that stale /merchant URL and go to /admin.
+        $this->post('/admin/login', ['email' => $admin->email, 'password' => 'password'])
+            ->assertRedirect(route('admin.dashboard'));
+        $this->assertAuthenticatedAs($admin);
     }
 
     /** AUTH-001 (portal side) */

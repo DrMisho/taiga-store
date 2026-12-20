@@ -4,6 +4,7 @@ use App\Enums\Portal;
 use App\Enums\TaxonomyType;
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\Merchant;
+use App\Http\Controllers\Storefront;
 use App\Http\Controllers\Web\Auth\LoginController;
 use App\Http\Controllers\Web\Auth\PasswordResetController;
 use App\Http\Controllers\Web\Auth\RegisterController;
@@ -15,15 +16,62 @@ use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
-| Blade portals: /admin and /merchant
+| Buyer storefront (/)
 |--------------------------------------------------------------------------
 |
-| Both use the session guard with CSRF protection. Buyers have no web
-| portal; they use the token API in routes/api.php.
+| Public marketplace catalogue, stores, and authenticated buyer shopping
+| flows (cart, COD checkout, orders, favorites, account & support tickets).
 |
 */
 
-Route::redirect('/', '/merchant');
+Route::name('storefront.')->group(function (): void {
+    Route::get('/', [Storefront\StorefrontController::class, 'home'])->name('home');
+    Route::get('/products', [Storefront\StorefrontController::class, 'products'])->name('products.index');
+    Route::get('/products/{product}', [Storefront\StorefrontController::class, 'product'])->whereNumber('product')->name('products.show');
+    Route::get('/stores', [Storefront\StorefrontController::class, 'stores'])->name('stores.index');
+    Route::get('/stores/{store}', [Storefront\StorefrontController::class, 'store'])->whereNumber('store')->name('stores.show');
+
+    Route::middleware('guest')->group(function (): void {
+        Route::get('/login', [Storefront\BuyerAuthController::class, 'showLogin'])->name('login');
+        Route::post('/login', [Storefront\BuyerAuthController::class, 'login'])->middleware('throttle:login')->name('login.store');
+        Route::get('/register', [Storefront\BuyerAuthController::class, 'showRegister'])->name('register');
+        Route::post('/register', [Storefront\BuyerAuthController::class, 'register'])->middleware('throttle:register')->name('register.store');
+    });
+
+    Route::post('/logout', [Storefront\BuyerAuthController::class, 'logout'])->middleware('auth')->name('logout');
+
+    Route::middleware(['auth', 'active', 'role:buyer'])->group(function (): void {
+        Route::get('/cart', [Storefront\BuyerCartController::class, 'index'])->name('cart.index');
+        Route::post('/cart/items', [Storefront\BuyerCartController::class, 'store'])->name('cart.store');
+        Route::patch('/cart/items/{cartItem}', [Storefront\BuyerCartController::class, 'update'])->whereNumber('cartItem')->name('cart.update');
+        Route::delete('/cart/items/{cartItem}', [Storefront\BuyerCartController::class, 'destroy'])->whereNumber('cartItem')->name('cart.destroy');
+
+        Route::get('/checkout', [Storefront\BuyerCheckoutController::class, 'create'])->name('checkout.create');
+        Route::post('/checkout', [Storefront\BuyerCheckoutController::class, 'store'])->middleware('throttle:checkout')->name('checkout.store');
+        Route::get('/checkout/success/{checkoutGroup}', [Storefront\BuyerCheckoutController::class, 'success'])->whereNumber('checkoutGroup')->name('checkout.success');
+
+        Route::get('/orders', [Storefront\BuyerOrderController::class, 'index'])->name('orders.index');
+        Route::get('/orders/{storeOrder}', [Storefront\BuyerOrderController::class, 'show'])->whereNumber('storeOrder')->name('orders.show');
+        Route::post('/orders/{storeOrder}/cancel', [Storefront\BuyerOrderController::class, 'cancel'])->whereNumber('storeOrder')->name('orders.cancel');
+
+        Route::get('/favorites', [Storefront\BuyerFavoriteController::class, 'index'])->name('favorites.index');
+        Route::post('/favorites/{product}/toggle', [Storefront\BuyerFavoriteController::class, 'toggle'])->whereNumber('product')->name('favorites.toggle');
+
+        Route::get('/account', [Storefront\BuyerAccountController::class, 'index'])->name('account.index');
+        Route::put('/account/profile', [Storefront\BuyerAccountController::class, 'updateProfile'])->name('account.profile');
+        Route::put('/account/password', [Storefront\BuyerAccountController::class, 'updatePassword'])->name('account.password');
+        Route::get('/account/tickets', [Storefront\BuyerAccountController::class, 'tickets'])->name('account.tickets');
+        Route::post('/account/tickets', [Storefront\BuyerAccountController::class, 'storeTicket'])->middleware('throttle:support')->name('account.tickets.store');
+        Route::get('/account/tickets/{ticket}', [Storefront\BuyerAccountController::class, 'showTicket'])->whereNumber('ticket')->name('account.tickets.show');
+        Route::post('/account/tickets/{ticket}/messages', [Storefront\BuyerAccountController::class, 'replyTicket'])->middleware('throttle:support')->name('account.tickets.reply');
+    });
+});
+
+/*
+|--------------------------------------------------------------------------
+| Blade portals: /admin and /merchant
+|--------------------------------------------------------------------------
+*/
 
 $taxonomyTypes = array_column(TaxonomyType::cases(), 'value');
 

@@ -236,3 +236,81 @@ if (!window.__taigaLaunchCountdownBound) {
         window.setInterval(tickCountdowns, 1000);
     }
 }
+
+// 7. Storefront promotional banner carousel.
+if (!window.__taigaBannerCarouselBound) {
+    window.__taigaBannerCarouselBound = true;
+
+    document.querySelectorAll('[data-banner-carousel]').forEach((carousel) => {
+        const slides = Array.from(carousel.querySelectorAll('[data-banner-slide]'));
+        const dots = Array.from(carousel.querySelectorAll('[data-banner-dot]'));
+
+        if (slides.length <= 1) {
+            return;
+        }
+
+        let current = 0;
+
+        const goTo = (index) => {
+            current = (index + slides.length) % slides.length;
+
+            slides.forEach((slide, i) => {
+                const active = i === current;
+                slide.classList.toggle('opacity-100', active);
+                slide.classList.toggle('z-10', active);
+                slide.classList.toggle('opacity-0', !active);
+                slide.classList.toggle('pointer-events-none', !active);
+                slide.classList.toggle('z-0', !active);
+            });
+
+            dots.forEach((dot, i) => {
+                const active = i === current;
+                dot.classList.toggle('w-6', active);
+                dot.classList.toggle('bg-[#3DB582]', active);
+                dot.classList.toggle('w-2', !active);
+                dot.classList.toggle('bg-white/35', !active);
+            });
+        };
+
+        carousel.querySelector('[data-banner-prev]')?.addEventListener('click', () => goTo(current - 1));
+        carousel.querySelector('[data-banner-next]')?.addEventListener('click', () => goTo(current + 1));
+        dots.forEach((dot, idx) => dot.addEventListener('click', () => goTo(idx)));
+
+        let timer = window.setInterval(() => goTo(current + 1), 6000);
+        carousel.addEventListener('mouseenter', () => window.clearInterval(timer));
+        carousel.addEventListener('mouseleave', () => {
+            timer = window.setInterval(() => goTo(current + 1), 6000);
+        });
+    });
+}
+
+// 8. Storefront product gallery thumbnail switcher.
+if (!window.__taigaGalleryBound) {
+    window.__taigaGalleryBound = true;
+
+    document.addEventListener('click', (event) => {
+        const thumb = event.target.closest?.('[data-gallery-thumb]');
+
+        if (!thumb) {
+            return;
+        }
+
+        const gallery = thumb.closest('[data-product-gallery]');
+        const main = gallery?.querySelector('[data-gallery-main]');
+
+        if (!main) {
+            return;
+        }
+
+        main.src = thumb.dataset.galleryThumb;
+
+        gallery.querySelectorAll('[data-gallery-thumb]').forEach((btn) => {
+            btn.classList.remove('border-[#0F2744]');
+            btn.classList.add('border-[#E1E5EC]');
+        });
+
+        thumb.classList.remove('border-[#E1E5EC]');
+        thumb.classList.add('border-[#0F2744]');
+    });
+}
+

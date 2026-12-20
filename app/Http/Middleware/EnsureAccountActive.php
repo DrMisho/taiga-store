@@ -2,7 +2,6 @@
 
 namespace App\Http\Middleware;
 
-use App\Enums\Portal;
 use App\Services\AccountService;
 use Closure;
 use Illuminate\Http\Request;
@@ -33,8 +32,14 @@ class EnsureAccountActive
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
+        $loginRoute = match (true) {
+            $request->is('admin', 'admin/*') => 'admin.login',
+            $request->is('merchant', 'merchant/*') => 'merchant.login',
+            default => 'storefront.login',
+        };
+
         return redirect()
-            ->route(Portal::fromRequest($request)->route('login'))
+            ->route($loginRoute)
             ->with('error', $exception->getMessage());
     }
 }

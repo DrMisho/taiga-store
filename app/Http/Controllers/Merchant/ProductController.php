@@ -41,11 +41,21 @@ class ProductController extends Controller
             'type' => ['nullable', Rule::enum(ProductType::class)],
         ]);
 
+        $categoryIds = null;
+
+        if (! empty($filters['category_id'])) {
+            $id = (int) $filters['category_id'];
+            $childIds = Category::query()->where('parent_id', $id)->pluck('id')->all();
+            $categoryIds = [$id, ...$childIds];
+        }
+
         $products = $request->user()->store->products()
             ->select([...Product::SUMMARY_COLUMNS, 'sku'])
-            ->with('category:id,name')
+            ->with(['category:id,parent_id,name', 'category.parent:id,name'])
             ->searchContains($filters['q'] ?? null, ['title', 'sku'])
-            ->when($filters['category_id'] ?? null, fn ($query, $id) => $query->where('category_id', $id))
+            ->when($categoryIds, fn ($query, array $ids) => count($ids) === 1
+                ? $query->where('category_id', $ids[0])
+                : $query->whereIn('category_id', $ids))
             ->when($filters['status'] ?? null, fn ($query, $status) => $query->where('status', $status))
             ->when($filters['type'] ?? null, fn ($query, $type) => $query->where('type', $type))
             ->orderByDesc('id')
@@ -54,13 +64,13 @@ class ProductController extends Controller
 
         return view('merchant.products.index', [
             'products' => $products,
-            'categories' => $this->categories(),
+            'categories' => $this->flatCategories(),
         ]);
     }
 
-    public function create(): View
+    public function create(Request $request): View
     {
-        return $this->form(new Product);
+        return $this->form($request, new Product);
     }
 
     public function store(ProductRequest $request): RedirectResponse
@@ -75,11 +85,11 @@ class ProductController extends Controller
         return redirect()->route('merchant.products.index')->with('success', 'تمت إضافة المنتج.');
     }
 
-    public function edit(Product $product): View
+    public function edit(Request $request, Product $product): View
     {
         $this->authorize('manage', $product);
 
-        return $this->form($product->load(['images', 'tags:id,name']));
+        return $this->form($request, $product->load(['images', 'tags:id,name']));
     }
 
     public function update(ProductRequest $request, Product $product): RedirectResponse
@@ -106,11 +116,14 @@ class ProductController extends Controller
         return redirect()->route('merchant.products.index')->with('success', 'تم حذف المنتج.');
     }
 
-    private function form(Product $product): View
+    private function form(Request $request, Product $product): View
     {
+        $store = $request->user()->store->loadMissing('governorate:id,name_ar');
+
         return view('merchant.products.form', [
             'product' => $product,
-            'categories' => $this->categories($product->category_id),
+            'store' => $store,
+            'categoryGroups' => $this->groupedCategories($product->category_id),
             'exchangeRate' => $this->exchangeRates->usdToSypRate(),
             'platformCurrency' => $this->settings->currency(),
             'specificationGroups' => ProductSpecifications::grouped(),
@@ -134,18 +147,83 @@ class ProductController extends Controller
     }
 
     /**
-     * Active categories for the pickers, plus the product's current one even
-     * if it has been deactivated since, so the form can show it.
+     * Flat list of active categories with parent prefix for the filter dropdown.
      *
      * @return array<int, string>
      */
-    private function categories(?int $include = null): array
+    private function flatCategories(): array
     {
-        return Category::query()
+        $roots = Category::query()
             ->active()
-            ->when($include, fn ($query) => $query->orWhere('id', $include))
-            ->orderBy('name')
-            ->pluck('name', 'id')
-            ->all();
+            ->roots()
+            ->with(['activeChildren:id,parent_id,name'])
+            ->orderBy('id')
+            ->get(['id', 'parent_id', 'name']);
+
+        $options = [];
+
+        foreach ($roots as $root) {
+            $options[$root->id] = $root->name;
+
+            foreach ($root->activeChildren as $child) {
+                $options[$child->id] = "{$root->name} › {$child->name}";
+            }
+        }
+
+        return $options;
+    }
+
+    /**
+     * Grouped categories for the product form picker (parent optgroups with
+     * child options, plus the product's current category even if deactivated).
+     *
+     * @return list<array{label: string, options: array<int, string>}>
+     */
+    private function groupedCategories(?int $include = null): array
+    {
+        $roots = Category::query()
+            ->active()
+            ->roots()
+            ->with(['activeChildren:id,parent_id,name'])
+            ->orderBy('id')
+            ->get(['id', 'parent_id', 'name']);
+
+        $groups = [];
+        $seen = [];
+
+        foreach ($roots as $root) {
+            $options = [];
+
+            if ($root->activeChildren->isEmpty()) {
+                $options[$root->id] = $root->name;
+                $seen[$root->id] = true;
+            } else {
+                $options[$root->id] = "{$root->name} (عام)";
+                $seen[$root->id] = true;
+
+                foreach ($root->activeChildren as $child) {
+                    $options[$child->id] = $child->name;
+                    $seen[$child->id] = true;
+                }
+            }
+
+            $groups[] = [
+                'label' => $root->name,
+                'options' => $options,
+            ];
+        }
+
+        if ($include !== null && ! isset($seen[$include])) {
+            $current = Category::query()->with('parent:id,name')->find($include);
+
+            if ($current !== null) {
+                $groups[] = [
+                    'label' => 'التصنيف الحالي',
+                    'options' => [$current->id => $current->fullLabel()],
+                ];
+            }
+        }
+
+        return $groups;
     }
 }

@@ -39,14 +39,24 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prependToPriorityList(SubstituteBindings::class, EnsureRole::class);
         $middleware->prependToPriorityList(SubstituteBindings::class, EnsureAccountActive::class);
 
-        // Each portal has its own sign-in page and its own landing page.
-        $middleware->redirectGuestsTo(
-            fn (Request $request): string => route(Portal::fromRequest($request)->route('login')),
-        );
-        $middleware->redirectUsersTo(function (Request $request): string {
-            $portal = Portal::forRole($request->user()->role) ?? Portal::fromRequest($request);
+        // Each portal and the buyer storefront have their own sign-in and landing pages.
+        $middleware->redirectGuestsTo(function (Request $request): string {
+            if ($request->is('admin', 'admin/*')) {
+                return route('admin.login');
+            }
 
-            return route($portal->route('dashboard'));
+            if ($request->is('merchant', 'merchant/*')) {
+                return route('merchant.login');
+            }
+
+            return route('storefront.login');
+        });
+        $middleware->redirectUsersTo(function (Request $request): string {
+            $portal = Portal::forRole($request->user()->role);
+
+            return $portal !== null
+                ? route($portal->route('dashboard'))
+                : route('storefront.home');
         });
     })
     ->withExceptions(function (Exceptions $exceptions): void {
